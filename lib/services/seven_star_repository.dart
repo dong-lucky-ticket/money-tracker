@@ -78,9 +78,14 @@ class SevenStarSyncService {
     return draw;
   }
 
-  Future<LotteryRecordRepairResult> repairFinancialData() async {
+  Future<LotteryRecordRepairResult> repairFinancialData({
+    required Set<String> issueNumbers,
+    void Function(int completed, int total)? onProgress,
+  }) async {
     final cached = await _repository.loadRecent(limit: null);
-    final listing = cached.isEmpty
+    final candidates =
+        cached.where((draw) => issueNumbers.contains(draw.issue)).toList();
+    final listing = candidates.isEmpty
         ? const <SevenStarDraw>[]
         : await _crawler.fetchDraws(
             limit: cached.length,
@@ -90,18 +95,16 @@ class SevenStarSyncService {
     final failed = <String>[];
     var updated = 0;
     var skipped = 0;
-    for (final draw in cached) {
+    var completed = 0;
+    onProgress?.call(0, candidates.length);
+    for (final draw in candidates) {
       final source = sourceByIssue[draw.issue];
       if (source == null ||
           !isValidLotteryAmount(source.salesAmount) ||
           !isValidLotteryAmount(source.poolAmount)) {
         failed.add(draw.issue);
-        continue;
-      }
-      if (normalizeLotteryAmount(draw.salesAmount) ==
-              normalizeLotteryAmount(source.salesAmount) &&
-          normalizeLotteryAmount(draw.poolAmount) ==
-              normalizeLotteryAmount(source.poolAmount)) {
+      } else if (draw.salesAmount == source.salesAmount &&
+          draw.poolAmount == source.poolAmount) {
         skipped++;
       } else {
         await _repository.saveAll([
@@ -112,10 +115,11 @@ class SevenStarSyncService {
         ]);
         updated++;
       }
+      onProgress?.call(++completed, candidates.length);
     }
     return LotteryRecordRepairResult(
       category: '体彩七星彩',
-      checkedCount: cached.length,
+      checkedCount: candidates.length,
       updatedCount: updated,
       skippedCount: skipped,
       failedIssues: failed,

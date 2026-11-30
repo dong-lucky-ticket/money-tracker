@@ -20,6 +20,3 @@ bool isValidLotteryAmount(String? value) =>
 
 bool needsLotteryAmountRepair(String? salesAmount, String? poolAmount) =>
     !isValidLotteryAmount(salesAmount) || !isValidLotteryAmount(poolAmount);
-
-String? normalizeLotteryAmount(String? value) =>
-    value?.replaceAll(',', '').trim();

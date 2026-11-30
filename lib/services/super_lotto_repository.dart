@@ -86,18 +86,20 @@ class SuperLottoSyncService {
   }
 
   Future<LotteryRecordRepairResult> repairFinancialData({
+    required Set<String> issueNumbers,
     Duration requestInterval = const Duration(seconds: 1),
     void Function(int completed, int total)? onProgress,
   }) async {
     final draws = await _repository.loadRecent(limit: null);
-    final pending = draws
+    final selected =
+        draws.where((draw) => issueNumbers.contains(draw.issue)).toList();
+    final pending = selected
         .where((draw) =>
-            !isValidLotteryAmount(draw.salesAmount) ||
-            !isValidLotteryAmount(draw.poolAmount))
+            needsLotteryAmountRepair(draw.salesAmount, draw.poolAmount))
         .toList();
     final failedIssues = <String>[];
     var updatedCount = 0;
-    var skippedCount = draws.length - pending.length;
+    final skippedCount = selected.length - pending.length;
     onProgress?.call(0, pending.length);
 
     for (var index = 0; index < pending.length; index++) {
@@ -130,7 +132,7 @@ class SuperLottoSyncService {
 
     return LotteryRecordRepairResult(
       category: '体彩大乐透',
-      checkedCount: draws.length,
+      checkedCount: selected.length,
       updatedCount: updatedCount,
       skippedCount: skippedCount,
       failedIssues: failedIssues,

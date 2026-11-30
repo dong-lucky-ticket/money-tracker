@@ -35,41 +35,95 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
   final _doubleColorBall = DoubleColorBallSyncService();
   final _happyEight = HappyEightSyncService();
   final _qilecai = QilecaiSyncService();
-  final Map<String, int> _recordCounts = {};
-  final Map<String, String> _categoryStates = {};
-  final List<LotteryRecordRepairResult> _results = [];
+  final Map<String, List<_LocalFinancialRecord>> _records = {};
+  final Map<String, Set<String>> _pendingIssues = {};
+  final Map<String, List<String>> _taskLogs = {};
   List<Map<dynamic, dynamic>> _history = const [];
   String? _activeCategory;
   String? _error;
   bool _isLoading = true;
-  bool _isRunning = false;
-  int _completedCategories = 0;
-  int _issueProgress = 0;
-  int _issueTotal = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadCounts();
+    _loadLocalRecords();
     _loadHistory();
   }
 
-  Future<void> _loadCounts() async {
+  Future<List<_LocalFinancialRecord>> _recordsFor(String category) async {
+    switch (category) {
+      case '体彩大乐透':
+        return (await _superLotto.loadCachedDraws(limit: null))
+            .map((draw) => _LocalFinancialRecord(
+                  issue: draw.issue,
+                  salesAmount: draw.salesAmount,
+                  poolAmount: draw.poolAmount,
+                ))
+            .toList();
+      case '体彩七星彩':
+        return (await _sevenStar.loadCachedDraws(limit: null))
+            .map((draw) => _LocalFinancialRecord(
+                  issue: draw.issue,
+                  salesAmount: draw.salesAmount,
+                  poolAmount: draw.poolAmount,
+                ))
+            .toList();
+      case '福彩双色球':
+        return (await _doubleColorBall.loadCachedDraws(limit: null))
+            .map((draw) => _LocalFinancialRecord(
+                  issue: draw.issue,
+                  salesAmount: draw.salesAmount,
+                  poolAmount: draw.poolAmount,
+                ))
+            .toList();
+      case '福彩快乐8':
+        return (await _happyEight.loadCachedDraws(limit: null))
+            .map((draw) => _LocalFinancialRecord(
+                  issue: draw.issue,
+                  salesAmount: draw.salesAmount,
+                  poolAmount: draw.poolAmount,
+                ))
+            .toList();
+      case '福彩七乐彩':
+        return (await _qilecai.loadCachedDraws(limit: null))
+            .map((draw) => _LocalFinancialRecord(
+                  issue: draw.issue,
+                  salesAmount: draw.salesAmount,
+                  poolAmount: draw.poolAmount,
+                ))
+            .toList();
+      default:
+        return const [];
+    }
+  }
+
+  Future<void> _loadLocalRecords() async {
     try {
-      final counts = await Future.wait<int>([
-        _superLotto.loadCachedDraws(limit: null).then((items) => items.length),
-        _sevenStar.loadCachedDraws(limit: null).then((items) => items.length),
-        _doubleColorBall
-            .loadCachedDraws(limit: null)
-            .then((items) => items.length),
-        _happyEight.loadCachedDraws(limit: null).then((items) => items.length),
-        _qilecai.loadCachedDraws(limit: null).then((items) => items.length),
-      ]);
+      final values = await Future.wait(
+        _categoryNames.map(_recordsFor),
+      );
+      final loaded = <String, List<_LocalFinancialRecord>>{
+        for (var index = 0; index < _categoryNames.length; index++)
+          _categoryNames[index]: values[index],
+      };
+      final pending = <String, Set<String>>{
+        for (final category in _categoryNames)
+          category: (loaded[category] ?? const <_LocalFinancialRecord>[])
+              .where((record) => needsLotteryAmountRepair(
+                    record.salesAmount,
+                    record.poolAmount,
+                  ))
+              .map((record) => record.issue)
+              .toSet(),
+      };
       if (!mounted) return;
       setState(() {
-        for (var index = 0; index < _categoryNames.length; index++) {
-          _recordCounts[_categoryNames[index]] = counts[index];
-        }
+        _records
+          ..clear()
+          ..addAll(loaded);
+        _pendingIssues
+          ..clear()
+          ..addAll(pending);
         _isLoading = false;
       });
     } catch (_) {
@@ -82,6 +136,98 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
     }
   }
 
+  Future<void> _repairCategory(String category) async {
+    if (_activeCategory != null || _records[category] == null) return;
+    final records = _records[category] ?? const <_LocalFinancialRecord>[];
+    final issues = _pendingIssues[category] ?? const <String>{};
+    if (issues.isEmpty) {
+      setState(() => _taskLogs[category] = ['暂无数据需修复']);
+      await _saveHistory(LotteryRecordRepairResult(
+        category: category,
+        checkedCount: records.length,
+        updatedCount: 0,
+        skippedCount: records.length,
+        failedIssues: const [],
+      ));
+      return;
+    }
+
+    setState(() {
+      _activeCategory = category;
+      _taskLogs[category] = ['修复中··· ···  0/${issues.length}'];
+      _error = null;
+    });
+
+    LotteryRecordRepairResult result;
+    try {
+      // Keep a one-second quiet interval before accessing the official source.
+      await Future<void>.delayed(const Duration(seconds: 1));
+      result = await switch (category) {
+        '体彩大乐透' => _superLotto.repairFinancialData(
+            issueNumbers: issues,
+            onProgress: (completed, total) =>
+                _updateRepairProgress(category, completed, total),
+          ),
+        '体彩七星彩' => _sevenStar.repairFinancialData(
+            issueNumbers: issues,
+            onProgress: (completed, total) =>
+                _updateRepairProgress(category, completed, total),
+          ),
+        '福彩双色球' => _doubleColorBall.repairFinancialData(
+            issueNumbers: issues,
+            onProgress: (completed, total) =>
+                _updateRepairProgress(category, completed, total),
+          ),
+        '福彩快乐8' => _happyEight.repairFinancialData(
+            issueNumbers: issues,
+            onProgress: (completed, total) =>
+                _updateRepairProgress(category, completed, total),
+          ),
+        '福彩七乐彩' => _qilecai.repairFinancialData(
+            issueNumbers: issues,
+            onProgress: (completed, total) =>
+                _updateRepairProgress(category, completed, total),
+          ),
+        _ => throw StateError('Unsupported lottery category: $category'),
+      };
+    } catch (_) {
+      result = LotteryRecordRepairResult(
+        category: category,
+        checkedCount: issues.length,
+        updatedCount: 0,
+        skippedCount: 0,
+        failedIssues: issues.toList()..sort(),
+      );
+      if (mounted) {
+        setState(() => _taskLogs[category] = ['修复失败：官方数据暂时不可用']);
+      }
+    }
+
+    final remaining = result.failedIssues.toSet();
+    if (mounted) {
+      setState(() {
+        _pendingIssues[category] = remaining;
+        _taskLogs[category] = [
+          if (result.failedIssues.isEmpty)
+            '修复完成：更新 ${result.updatedCount} 期，跳过 ${result.skippedCount} 期'
+          else
+            '修复完成：更新 ${result.updatedCount} 期，${result.failedIssues.length} 期失败',
+          if (result.failedIssues.isNotEmpty)
+            '修复失败：${result.failedIssues.join('、')}',
+        ];
+        _activeCategory = null;
+      });
+    }
+    await _saveHistory(result);
+  }
+
+  void _updateRepairProgress(String category, int completed, int total) {
+    if (!mounted) return;
+    setState(() {
+      _taskLogs[category] = ['修复中··· ···  $completed/$total'];
+    });
+  }
+
   Future<void> _loadHistory() async {
     try {
       final box = await Hive.openBox(_historyBoxName);
@@ -90,132 +236,28 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
             .compareTo(left['createdAt'] as int? ?? 0));
       if (mounted) setState(() => _history = entries);
     } catch (_) {
-      // History is supplementary; a history read error does not block repair.
+      // History is supplementary and does not block local checks or repairs.
     }
   }
 
-  Future<void> _startRepair() async {
-    if (_isRunning || _isLoading) return;
-    final count =
-        _recordCounts.values.fold<int>(0, (sum, value) => sum + value);
-    if (count == 0) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('检查并修复彩票记录'),
-        content: const Text(
-          '将核对本地已保存的五种彩票记录。福彩和七星彩使用官方历史列表批量比对；大乐透仅对销售额或奖池缺失、格式异常的期数逐条读取公告。'
-          '请求之间至少间隔 1 秒，只更新销售额和奖池，不改动号码及中奖信息。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('开始检查'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() {
-      _isRunning = true;
-      _completedCategories = 0;
-      _issueProgress = 0;
-      _issueTotal = 0;
-      _activeCategory = null;
-      _error = null;
-      _results.clear();
-      _categoryStates
-        ..clear()
-        ..addEntries(_categoryNames.map((name) => MapEntry(name, '等待检查')));
-    });
-
-    final categoryRepairs =
-        <String, Future<LotteryRecordRepairResult> Function()>{
-      '体彩大乐透': () => _superLotto.repairFinancialData(
-            onProgress: (completed, total) {
-              if (mounted) {
-                setState(() {
-                  _issueProgress = completed;
-                  _issueTotal = total;
-                });
-              }
-            },
-          ),
-      '体彩七星彩': _sevenStar.repairFinancialData,
-      '福彩双色球': _doubleColorBall.repairFinancialData,
-      '福彩快乐8': _happyEight.repairFinancialData,
-      '福彩七乐彩': _qilecai.repairFinancialData,
-    };
-
-    for (final entry in categoryRepairs.entries) {
-      if (!mounted) return;
-      setState(() {
-        _activeCategory = entry.key;
-        _categoryStates[entry.key] = '正在检查';
-        _issueProgress = 0;
-        _issueTotal = 0;
-      });
-      try {
-        if (_completedCategories > 0) {
-          await Future<void>.delayed(const Duration(seconds: 1));
-        }
-        final result = await entry.value();
-        _results.add(result);
-        if (mounted) {
-          setState(() {
-            _categoryStates[entry.key] = result.failedIssues.isEmpty
-                ? '完成：更新 ${result.updatedCount}，跳过 ${result.skippedCount}'
-                : '完成：更新 ${result.updatedCount}，失败 ${result.failedIssues.length}';
-          });
-        }
-      } catch (_) {
-        final result = LotteryRecordRepairResult(
-          category: entry.key,
-          checkedCount: _recordCounts[entry.key] ?? 0,
-          updatedCount: 0,
-          skippedCount: 0,
-          failedIssues: const ['请求或解析失败'],
-        );
-        _results.add(result);
-        if (mounted) setState(() => _categoryStates[entry.key] = '请求失败');
-      }
-      _completedCategories++;
-    }
-
-    await _saveHistory();
-    if (mounted) {
-      setState(() {
-        _isRunning = false;
-        _activeCategory = null;
-      });
-      await _loadCounts();
-    }
-  }
-
-  Future<void> _saveHistory() async {
+  Future<void> _saveHistory(LotteryRecordRepairResult result) async {
     try {
       final box = await Hive.openBox(_historyBoxName);
       await box.add({
         'createdAt': DateTime.now().millisecondsSinceEpoch,
-        'results': _results
-            .map((result) => {
-                  'category': result.category,
-                  'checked': result.checkedCount,
-                  'updated': result.updatedCount,
-                  'skipped': result.skippedCount,
-                  'failed': result.failedIssues.length,
-                  'failedIssues': result.failedIssues,
-                })
-            .toList(),
+        'results': [
+          {
+            'category': result.category,
+            'checked': result.checkedCount,
+            'updated': result.updatedCount,
+            'skipped': result.skippedCount,
+            'failed': result.failedIssues.length,
+            'failedIssues': result.failedIssues,
+          }
+        ],
       });
       if (box.length > 50) {
-        final oldestKeys = box.keys.take(box.length - 50).toList();
-        await box.deleteAll(oldestKeys);
+        await box.deleteAll(box.keys.take(box.length - 50).toList());
       }
       await _loadHistory();
     } catch (_) {
@@ -246,47 +288,31 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           const Text(
-            '批量比对官方历史列表，并对大乐透先筛选缺失或格式异常的金额记录。只更新销售额和奖池，号码、开奖日期及中奖信息会保留。',
+            '进入页面后会自动检查本地记录，检查不访问网络。点击单个玩法的修复后，只修复该玩法待处理的期数，网络请求间隔至少 1 秒。',
             style: TextStyle(color: AppColors.textSecondary, height: 1.5),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           ..._categoryNames.map(_buildCategoryCard),
           if (_error != null) ...[
             const SizedBox(height: 8),
             _MessageCard(message: _error!, isError: true),
           ],
-          if (_isRunning) ...[
-            const SizedBox(height: 12),
-            LinearProgressIndicator(
-              value: _completedCategories / _categoryNames.length,
+          if (_isLoading)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
             ),
-            const SizedBox(height: 8),
-            Text(_activeCategory == '体彩大乐透' && _issueTotal > 0
-                ? '$_activeCategory：检查待修复期数 $_issueProgress/$_issueTotal'
-                : '正在检查 ${_activeCategory ?? ''}'),
-          ],
-          if (!_isLoading && !_isRunning) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _recordCounts.values.every((count) => count == 0)
-                    ? null
-                    : _startRepair,
-                icon: const Icon(Icons.manage_search),
-                label: const Text('检查并修复记录'),
-              ),
-            ),
-          ],
-          if (_isLoading) const Center(child: CircularProgressIndicator()),
         ],
       ),
     );
   }
 
   Widget _buildCategoryCard(String category) {
-    final count = _recordCounts[category];
-    final state = _categoryStates[category];
+    final records = _records[category];
+    final pending = _pendingIssues[category];
+    final isActive = _activeCategory == category;
+    final isBusy = _activeCategory != null;
+    final logs = _taskLogs[category] ?? const <String>[];
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -295,25 +321,103 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(_iconFor(category), color: AppColors.primary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(category,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Text(
-                  state ?? (count == null ? '读取中…' : '本地 $count 期'),
-                  style: const TextStyle(
-                      color: AppColors.textTertiary, fontSize: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(_iconFor(category), color: AppColors.primary, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      category,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      records == null ? '读取中…' : '本地 ${records.length} 期',
+                      style: const TextStyle(
+                        color: AppColors.textTertiary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+              FilledButton.tonalIcon(
+                onPressed: isBusy || records == null
+                    ? null
+                    : () => _repairCategory(category),
+                icon: isActive
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.build_outlined, size: 18),
+                label: const Text('修复'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _isLoading || records == null
+                  ? '正在检查本地记录…'
+                  : '待修复 ${pending?.length ?? 0} 期',
+              style: TextStyle(
+                color: (pending?.isNotEmpty ?? false)
+                    ? AppColors.warning
+                    : AppColors.textTertiary,
+                fontSize: 12,
+                fontWeight: (pending?.isNotEmpty ?? false)
+                    ? FontWeight.w600
+                    : FontWeight.normal,
+              ),
             ),
           ),
+          if (logs.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F9FC),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ...logs.map(
+                    (log) => Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        log,
+                        style: TextStyle(
+                          color: log.contains('失败')
+                              ? AppColors.danger
+                              : log.contains('需要修复')
+                                  ? AppColors.warning
+                                  : AppColors.textSecondary,
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -408,6 +512,18 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
       ),
     );
   }
+}
+
+class _LocalFinancialRecord {
+  final String issue;
+  final String? salesAmount;
+  final String? poolAmount;
+
+  const _LocalFinancialRecord({
+    required this.issue,
+    required this.salesAmount,
+    required this.poolAmount,
+  });
 }
 
 class _MessageCard extends StatelessWidget {

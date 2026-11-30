@@ -105,6 +105,27 @@ class LotteryRulesScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               _RuleSection(
+                title: '开奖时间',
+                child: _DrawTimeInfo(
+                  drawDays: _isHappyEight
+                      ? '每天'
+                      : _isSevenStar
+                          ? '每周二、周五、周日'
+                          : _isQilecai
+                              ? '每周一、周三、周五'
+                              : _isSporttery
+                                  ? '每周一、周三、周六'
+                                  : '每周二、周四、周日',
+                  drawTime: _isHappyEight || _isSevenStar || _isQilecai
+                      ? '约21:30'
+                      : _isSporttery
+                          ? '约21:25'
+                          : '约21:15',
+                  salesStopTime: _isHappyEight ? '每日21:00' : '开奖日20:00',
+                ),
+              ),
+              const SizedBox(height: 16),
+              _RuleSection(
                 title: '规则来源',
                 child: _SourceInfo(
                   isSporttery: _isSporttery,
@@ -135,6 +156,77 @@ class LotteryRulesScreen extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _DrawTimeInfo extends StatelessWidget {
+  final String drawDays;
+  final String drawTime;
+  final String salesStopTime;
+
+  const _DrawTimeInfo({
+    required this.drawDays,
+    required this.drawTime,
+    required this.salesStopTime,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _DrawTimeRow(
+            icon: Icons.calendar_month_outlined,
+            label: '开奖日期',
+            value: drawDays),
+        const SizedBox(height: 10),
+        _DrawTimeRow(
+            icon: Icons.schedule_outlined, label: '开奖时间', value: drawTime),
+        const SizedBox(height: 10),
+        _DrawTimeRow(
+            icon: Icons.timer_off_outlined,
+            label: '停售时间',
+            value: salesStopTime),
+        const SizedBox(height: 10),
+        const Text(
+          '具体开奖安排可能调整，请以官方公告为准。',
+          style: TextStyle(
+              color: AppColors.textTertiary, fontSize: 12, height: 1.5),
+        ),
+      ],
+    );
+  }
+}
+
+class _DrawTimeRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _DrawTimeRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: AppColors.primary),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 64,
+          child: Text(label,
+              style: const TextStyle(color: AppColors.textTertiary)),
+        ),
+        Expanded(
+          child: Text(value,
+              style: const TextStyle(
+                  color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+        ),
+      ],
     );
   }
 }

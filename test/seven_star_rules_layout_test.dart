@@ -5,6 +5,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('all lottery rules show draw times after gameplay notes',
+      (tester) async {
+    final schedules = <String, (String, String)>{
+      '体彩大乐透': ('每周一、周三、周六', '约21:25'),
+      '福彩双色球': ('每周二、周四、周日', '约21:15'),
+      '体彩七星彩': ('每周二、周五、周日', '约21:30'),
+      '福彩快乐8': ('每天', '约21:30'),
+      '福彩七乐彩': ('每周一、周三、周五', '约21:30'),
+    };
+
+    for (final entry in schedules.entries) {
+      await tester.pumpWidget(
+        MaterialApp(home: LotteryRulesScreen(lotteryType: entry.key)),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(entry.value.$1),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+      expect(find.text('开奖时间'), findsNWidgets(2));
+      expect(find.text('开奖日期'), findsOneWidget);
+      expect(find.text(entry.value.$1), findsOneWidget);
+      expect(find.text(entry.value.$2), findsOneWidget);
+      expect(find.text('停售时间'), findsOneWidget);
+      expect(find.text(entry.key == '福彩快乐8' ? '每日21:00' : '开奖日20:00'),
+          findsOneWidget);
+    }
+  });
+
   testWidgets('Happy 8 rules show the official prize schedule and source',
       (tester) async {
     final layoutErrors = <FlutterErrorDetails>[];

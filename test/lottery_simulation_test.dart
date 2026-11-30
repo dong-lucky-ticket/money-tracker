@@ -76,6 +76,31 @@ void main() {
     expect(randomSevenStar.secondary, hasLength(1));
   });
 
+  test('heuristic random sampling produces balanced valid combinations', () {
+    for (var seed = 0; seed < 100; seed++) {
+      final ticket = SimulationTicket.random(
+        SimulationLottery.superLotto,
+        Random(seed),
+      );
+      expect(ticket.isValid, isTrue);
+      expect(ticket.primary.where((number) => number.isOdd).length,
+          inInclusiveRange(1, 4));
+      expect(ticket.primary.where((number) => number <= 18).length,
+          inInclusiveRange(1, 4));
+      expect(ticket.secondary.where((number) => number.isOdd).length,
+          inInclusiveRange(0, 2));
+    }
+
+    final repeatedDigits = simulationHeuristicSample(
+      max: 10,
+      count: 6,
+      random: Random(7),
+      allowDuplicates: true,
+    );
+    expect(repeatedDigits, hasLength(6));
+    expect(repeatedDigits.every((digit) => digit >= 1 && digit <= 10), isTrue);
+  });
+
   testWidgets(
       'Seven Star ticket numbers display six front digits and one back digit',
       (tester) async {
@@ -170,8 +195,7 @@ void main() {
     expect(danTuo(dan: [1, 2, 3, 4, 5, 6], tuo: [7]).isValid, isFalse);
 
     // Multiple blue balls turn it into a compound dan-tuo bet.
-    final compound =
-        danTuo(dan: [1], tuo: [2, 3, 4, 5, 6, 7], blue: [8, 9]);
+    final compound = danTuo(dan: [1], tuo: [2, 3, 4, 5, 6, 7], blue: [8, 9]);
     expect(compound.isValid, isTrue);
     expect(compound.lines, 12); // C(6, 5) * 2
   });
@@ -245,8 +269,7 @@ void main() {
           secondaryTuo: backTuo,
         );
 
-    final front = superLottoDanTuo(
-        frontDan: [1, 2], frontTuo: [3, 4, 5, 6]);
+    final front = superLottoDanTuo(frontDan: [1, 2], frontTuo: [3, 4, 5, 6]);
     expect(front.isValid, isTrue);
     expect(front.playLabel, '胆拖');
     expect(front.isPrimaryDanTuo, isTrue);
@@ -254,17 +277,13 @@ void main() {
     expect(front.lines, 4); // C(4, 3) * C(2, 2)
 
     // Front dan codes must be 1-4 and the front total must reach six.
-    expect(
-        superLottoDanTuo(frontDan: [1, 2, 3, 4], frontTuo: [5]).isValid,
+    expect(superLottoDanTuo(frontDan: [1, 2, 3, 4], frontTuo: [5]).isValid,
         isFalse);
-    expect(
-        superLottoDanTuo(
-                frontDan: [1, 2, 3, 4, 5], frontTuo: [6])
-            .isValid,
+    expect(superLottoDanTuo(frontDan: [1, 2, 3, 4, 5], frontTuo: [6]).isValid,
         isFalse);
 
-    final back = superLottoDanTuo(
-        backDan: [1], backTuo: [2, 3], back: const [1, 2]);
+    final back =
+        superLottoDanTuo(backDan: [1], backTuo: [2, 3], back: const [1, 2]);
     expect(back.isValid, isTrue);
     expect(back.isPrimaryDanTuo, isFalse);
     expect(back.isSecondaryDanTuo, isTrue);

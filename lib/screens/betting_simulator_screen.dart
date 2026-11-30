@@ -635,9 +635,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: _numberSection(
               title: isSuperLotto ? '前区胆码' : '红球胆码',
-              hint: isSuperLotto
-                  ? '胆码1-4个，每注必含，不能与拖码重复'
-                  : '胆码1-5个，每注必含，不能与拖码重复',
+              hint:
+                  isSuperLotto ? '胆码1-4个，每注必含，不能与拖码重复' : '胆码1-5个，每注必含，不能与拖码重复',
               max: _kind.primaryMax,
               selection: _draft.primaryDan,
               color: frontColor,
@@ -654,9 +653,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: _numberSection(
               title: isSuperLotto ? '前区拖码' : '红球拖码',
-              hint: isSuperLotto
-                  ? '胆码+拖码合计不少于6个前区号码'
-                  : '胆码+拖码合计不少于7个红球',
+              hint: isSuperLotto ? '胆码+拖码合计不少于6个前区号码' : '胆码+拖码合计不少于7个红球',
               max: _kind.primaryMax,
               selection: _draft.primaryTuo,
               color: frontColor,
@@ -1175,14 +1172,25 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                           _scrollController.jumpTo(0);
                         }
 
+                        void copyTicketToPanel() {
+                          if (_saving) return;
+                          update(() {
+                            _restoreSelection(ticket);
+                            _draft.editingTicketIndex = null;
+                          });
+                          Navigator.pop(sheetContext);
+                          _scrollController.jumpTo(0);
+                        }
+
                         final playTag = ticket.playLabel;
 
                         return Container(
                           padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
-                          decoration: const BoxDecoration(
+                          decoration:  BoxDecoration(
                             color: Colors.white,
-                            border: Border(
+                            border: const Border(
                                 bottom: BorderSide(color: AppColors.border)),
+                                borderRadius: BorderRadius.circular(4),
                           ),
                           child: Stack(
                             clipBehavior: Clip.none,
@@ -1191,73 +1199,77 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                 padding: const EdgeInsets.only(top: 23),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Container(
-                                    width: 24,
-                                    height: 24,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border:
-                                          Border.all(color: AppColors.border),
-                                    ),
-                                    child: IconButton(
-                                      tooltip: '删除此项',
-                                      onPressed: _saving
-                                          ? null
-                                          : () async {
-                                              final kind = _kind;
-                                              update(() {
-                                                _changedDrafts.add(kind);
-                                                _draft.tickets
-                                                    .removeAt(ticketIndex);
-                                                final editingIndex =
-                                                    _draft.editingTicketIndex;
-                                                if (editingIndex ==
-                                                    ticketIndex) {
-                                                  _draft.clearSelection();
-                                                } else if (editingIndex !=
-                                                        null &&
-                                                    editingIndex >
-                                                        ticketIndex) {
-                                                  _draft.editingTicketIndex =
-                                                      editingIndex - 1;
-                                                }
-                                              });
-                                              await _persistDraftTickets(kind);
-                                            },
-                                      constraints:
-                                          const BoxConstraints.tightFor(
-                                              width: 24, height: 24),
-                                      padding: EdgeInsets.zero,
-                                      visualDensity: VisualDensity.compact,
-                                      icon: const Icon(Icons.close, size: 13),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: InkWell(
-                                      key: ValueKey(
-                                          'ticket-content-$ticketIndex'),
-                                      onTap: _saving ? null : editTicket,
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 6, vertical: 2),
-                                        child: SimulationTicketNumbers(
-                                            ticket: ticket),
+                                  children: [
+                                    Container(
+                                      width: 24,
+                                      height: 24,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border:
+                                            Border.all(color: AppColors.border),
+                                      ),
+                                      child: IconButton(
+                                        tooltip: '删除此项',
+                                        onPressed: _saving
+                                            ? null
+                                            : () async {
+                                                final kind = _kind;
+                                                update(() {
+                                                  _changedDrafts.add(kind);
+                                                  _draft.tickets
+                                                      .removeAt(ticketIndex);
+                                                  final editingIndex =
+                                                      _draft.editingTicketIndex;
+                                                  if (editingIndex ==
+                                                      ticketIndex) {
+                                                    _draft.clearSelection();
+                                                  } else if (editingIndex !=
+                                                          null &&
+                                                      editingIndex >
+                                                          ticketIndex) {
+                                                    _draft.editingTicketIndex =
+                                                        editingIndex - 1;
+                                                  }
+                                                });
+                                                await _persistDraftTickets(
+                                                    kind);
+                                              },
+                                        constraints:
+                                            const BoxConstraints.tightFor(
+                                                width: 24, height: 24),
+                                        padding: EdgeInsets.zero,
+                                        visualDensity: VisualDensity.compact,
+                                        icon: const Icon(Icons.close, size: 13),
                                       ),
                                     ),
-                                  ),
-                                  IconButton(
-                                    tooltip: '编辑号码',
-                                    onPressed: _saving ? null : editTicket,
-                                    constraints: const BoxConstraints.tightFor(
-                                        width: 32, height: 36),
-                                    padding: EdgeInsets.zero,
-                                    visualDensity: VisualDensity.compact,
-                                    icon: const Icon(Icons.chevron_right,
-                                        color: AppColors.textTertiary,
-                                        size: 22),
-                                  ),
+                                    Expanded(
+                                      child: InkWell(
+                                        key: ValueKey(
+                                            'ticket-content-$ticketIndex'),
+                                        onTap: _saving ? null : editTicket,
+                                        onLongPress:
+                                            _saving ? null : copyTicketToPanel,
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 6, vertical: 2),
+                                          child: SimulationTicketNumbers(
+                                              ticket: ticket),
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: '编辑号码',
+                                      onPressed: _saving ? null : editTicket,
+                                      constraints:
+                                          const BoxConstraints.tightFor(
+                                              width: 32, height: 36),
+                                      padding: EdgeInsets.zero,
+                                      visualDensity: VisualDensity.compact,
+                                      icon: const Icon(Icons.chevron_right,
+                                          color: AppColors.textTertiary,
+                                          size: 22),
+                                    ),
                                   ],
                                 ),
                               ),

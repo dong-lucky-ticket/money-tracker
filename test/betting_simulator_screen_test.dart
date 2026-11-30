@@ -137,6 +137,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('long pressing a selected ticket copies it to the number panel',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(
+      home: BettingSimulatorScreen(),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('机选'));
+    await tester.pump();
+    await tester.tap(find.text('选好了'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ticket-content-0')), findsOneWidget);
+
+    await tester.longPress(find.byKey(const ValueKey('ticket-content-0')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('大乐透明细'), findsNothing);
+    expect(find.text('已选 1注，共2元', findRichText: true), findsOneWidget);
+    expect(find.text('已复制号码到选号面板'), findsOneWidget);
+    expect(find.text('已选 (1)'), findsOneWidget);
+
+    final selectedNumberCount = tester
+        .widgetList<Semantics>(find.byType(Semantics))
+        .where((semantics) => semantics.properties.selected ?? false)
+        .length;
+    expect(selectedNumberCount, 7);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'Happy 8 selection above the chosen play counts as a compound bet',
       (tester) async {
@@ -182,8 +216,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: BettingSimulatorScreen(),
     ));
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('双色球'));
@@ -235,8 +269,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: BettingSimulatorScreen(),
     ));
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('双色球'));
@@ -267,8 +301,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: BettingSimulatorScreen(),
     ));
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pumpAndSettle();
 
     // Default kind is Super Lotto; switch through the toolbar dropdown.
@@ -307,8 +341,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Super Lotto back dan-tuo builds a valid ticket',
-      (tester) async {
+  testWidgets('Super Lotto back dan-tuo builds a valid ticket', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetPhysicalSize);
@@ -317,8 +350,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: BettingSimulatorScreen(),
     ));
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('基本投注'));

@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../models/seven_star_draw.dart';
 import '../services/seven_star_crawler.dart';
 import '../services/seven_star_repository.dart';
 import '../theme/app_colors.dart';
+import '../utils/lottery_draw_date.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/empty_state.dart';
 import '../widgets/common/sales_and_pool_section.dart';
@@ -374,7 +374,7 @@ class _SevenStarScreenState extends State<SevenStarScreen> {
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary)),
                       const Spacer(),
-                      Text(DateFormat('yyyy-MM-dd').format(draw.publishDate),
+                      Text(formatLotteryDrawDate(draw.publishDate),
                           style: const TextStyle(
                               fontSize: 12, color: AppColors.textTertiary)),
                       const SizedBox(width: 4),
@@ -556,7 +556,7 @@ class _SevenStarAnnouncementBody extends StatelessWidget {
                 ),
           ),
           const SizedBox(height: 4),
-          Text('发布日期 ${DateFormat('yyyy-MM-dd').format(draw.publishDate)}',
+          Text('发布日期 ${formatLotteryDrawDate(draw.publishDate)}',
               style: const TextStyle(color: AppColors.textTertiary)),
           const SizedBox(height: 20),
           _DetailSection(

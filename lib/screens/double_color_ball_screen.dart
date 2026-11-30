@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/double_color_ball_draw.dart';
 import '../services/double_color_ball_crawler.dart';
 import '../services/double_color_ball_repository.dart';
 import '../theme/app_colors.dart';
+import '../utils/lottery_draw_date.dart';
 import '../widgets/common/empty_state.dart';
 import 'double_color_ball_announcement_screen.dart';
 import 'lottery_rules_screen.dart';
@@ -461,7 +461,7 @@ class _DoubleColorBallScreenState extends State<DoubleColorBallScreen> {
                     ),
                     const Spacer(),
                     Text(
-                      DateFormat('yyyy-MM-dd').format(draw.publishDate),
+                      formatLotteryDrawDate(draw.publishDate),
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.textTertiary,

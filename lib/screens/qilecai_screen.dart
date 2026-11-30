@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/qilecai_draw.dart';
 import '../services/qilecai_crawler.dart';
 import '../services/qilecai_repository.dart';
 import '../theme/app_colors.dart';
+import '../utils/lottery_draw_date.dart';
 import '../widgets/common/empty_state.dart';
 import 'lottery_rules_screen.dart';
 import 'qilecai_announcement_screen.dart';
@@ -465,7 +465,7 @@ class _QilecaiScreenState extends State<QilecaiScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      DateFormat('yyyy-MM-dd').format(draw.publishDate),
+                      formatLotteryDrawDate(draw.publishDate),
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.textTertiary,

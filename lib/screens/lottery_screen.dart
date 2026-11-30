@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/super_lotto_draw.dart';
 import '../services/super_lotto_crawler.dart';
 import '../services/super_lotto_repository.dart';
 import '../theme/app_colors.dart';
+import '../utils/lottery_draw_date.dart';
 import '../widgets/common/empty_state.dart';
 import 'super_lotto_announcement_screen.dart';
 import 'lottery_rules_screen.dart';
@@ -464,7 +464,7 @@ class _LotteryScreenState extends State<LotteryScreen> {
                     ),
                     const Spacer(),
                     Text(
-                      DateFormat('yyyy-MM-dd').format(draw.publishDate),
+                      formatLotteryDrawDate(draw.publishDate),
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.textTertiary,

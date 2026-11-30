@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../models/super_lotto_draw.dart';
 import '../theme/app_colors.dart';
+import '../utils/lottery_draw_date.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/sales_and_pool_section.dart';
 import 'lottery_rules_screen.dart';
@@ -164,7 +164,7 @@ class _AnnouncementBody extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '发布日期 ${DateFormat('yyyy-MM-dd').format(draw.publishDate)}',
+          '发布日期 ${formatLotteryDrawDate(draw.publishDate)}',
           style: const TextStyle(color: AppColors.textTertiary),
         ),
         const SizedBox(height: 20),

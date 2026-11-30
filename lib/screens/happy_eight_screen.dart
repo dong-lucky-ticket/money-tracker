@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/happy_eight_draw.dart';
 import '../services/happy_eight_crawler.dart';
 import '../services/happy_eight_repository.dart';
 import '../theme/app_colors.dart';
+import '../utils/lottery_draw_date.dart';
 import '../widgets/common/empty_state.dart';
 import 'happy_eight_announcement_screen.dart';
 import 'lottery_rules_screen.dart';
@@ -319,7 +319,7 @@ class _HappyEightScreenState extends State<HappyEightScreen> {
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary)),
                       const Spacer(),
-                      Text(DateFormat('yyyy-MM-dd').format(draw.publishDate),
+                      Text(formatLotteryDrawDate(draw.publishDate),
                           style: const TextStyle(
                               fontSize: 12, color: AppColors.textTertiary)),
                       const Icon(Icons.chevron_right,

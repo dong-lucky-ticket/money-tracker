@@ -55,6 +55,22 @@ class DoubleColorBallDraw extends HiveObject {
 
   bool get hasAnnouncementDetails =>
       drawOrderNumbers.isNotEmpty || prizeTiers.isNotEmpty;
+
+  DoubleColorBallDraw copyWith({String? salesAmount, String? poolAmount}) {
+    return DoubleColorBallDraw(
+      issue: issue,
+      publishDate: publishDate,
+      redNumbers: redNumbers,
+      blueNumber: blueNumber,
+      announcementUrl: announcementUrl,
+      drawOrderNumbers: drawOrderNumbers,
+      prizeTiers: prizeTiers,
+      winnerSummary: winnerSummary,
+      salesAmount: salesAmount ?? this.salesAmount,
+      poolAmount: poolAmount ?? this.poolAmount,
+      syncedAt: syncedAt,
+    );
+  }
 }
 
 @HiveType(typeId: 6)

@@ -104,7 +104,10 @@ class QilecaiSyncService {
         mergedDraws.add(listedDraw);
       } else if (existingDraw.hasAnnouncementDetails) {
         skippedAnnouncementCount++;
-        mergedDraws.add(existingDraw);
+        mergedDraws.add(existingDraw.copyWith(
+          salesAmount: listedDraw.salesAmount,
+          poolAmount: listedDraw.poolAmount,
+        ));
       } else {
         mergedDraws.add(listedDraw);
       }

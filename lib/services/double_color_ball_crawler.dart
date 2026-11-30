@@ -41,16 +41,13 @@ class DoubleColorBallCrawler {
 
     try {
       final response = await _client.get<dynamic>(
-        Uri.parse(_origin)
-            .resolve(_drawNoticePath)
-            .replace(queryParameters: {
-              'name': 'ssq',
-              'issueCount': limit.toString(),
-              'pageNo': '1',
-              'pageSize': limit.toString(),
-              'systemType': 'PC',
-            })
-            .toString(),
+        Uri.parse(_origin).resolve(_drawNoticePath).replace(queryParameters: {
+          'name': 'ssq',
+          'issueCount': limit.toString(),
+          'pageNo': '1',
+          'pageSize': limit.toString(),
+          'systemType': 'PC',
+        }).toString(),
       );
       final data = response.data;
       if (response.statusCode != 200 || data is! Map) {
@@ -79,7 +76,8 @@ class DoubleColorBallCrawler {
     }
   }
 
-  Future<DoubleColorBallDraw> fetchAnnouncement(DoubleColorBallDraw draw) async {
+  Future<DoubleColorBallDraw> fetchAnnouncement(
+      DoubleColorBallDraw draw) async {
     final document = await _getDocument(Uri.parse(draw.announcementUrl));
     final pageText = _text(document.body ?? document.documentElement!);
     final drawOrderNumbers = _parseDrawOrder(document);
@@ -101,8 +99,8 @@ class DoubleColorBallCrawler {
       drawOrderNumbers: drawOrderNumbers,
       prizeTiers: prizeTiers,
       winnerSummary: _textForLabel(document, '一等奖中奖情况'),
-      salesAmount: _extractLabel(pageText, '本期销售金额'),
-      poolAmount: _extractLabel(pageText, '下期一等奖奖池累计金额'),
+      salesAmount: _extractAmount(pageText, '本期销售金额') ?? draw.salesAmount,
+      poolAmount: _extractAmount(pageText, '下期一等奖奖池累计金额') ?? draw.poolAmount,
     );
   }
 
@@ -200,10 +198,11 @@ class DoubleColorBallCrawler {
     return null;
   }
 
-  String? _extractLabel(String text, String label) {
-    final match = RegExp('$label[：:]\\s*([^\\n\\r；;。]+)').firstMatch(text);
-    final value = match?.group(1)?.trim();
-    return value == null || value.isEmpty ? null : value;
+  String? _extractAmount(String text, String label) {
+    final match = RegExp(
+      '${RegExp.escape(label)}[：:]\\s*([\\d,]+(?:\\.\\d+)?)\\s*元?',
+    ).firstMatch(text);
+    return match?.group(1);
   }
 
   List<String> _numbers(String value) => RegExp(r'\d{1,2}')

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models/happy_eight_draw.dart';
 import '../theme/app_colors.dart';
 import '../widgets/common/app_toast.dart';
+import '../widgets/common/sales_and_pool_section.dart';
 import 'lottery_rules_screen.dart';
 
 class HappyEightAnnouncementScreen extends StatefulWidget {
@@ -188,17 +189,9 @@ class _AnnouncementBody extends StatelessWidget {
         ),
         if (draw.salesAmount != null || draw.poolAmount != null) ...[
           const SizedBox(height: 16),
-          _AnnouncementSection(
-            title: '开奖信息',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (draw.salesAmount != null)
-                  Text('本期销售额：${_money(draw.salesAmount!)} 元'),
-                if (draw.poolAmount != null)
-                  Text('奖池金额：${_money(draw.poolAmount!)} 元'),
-              ],
-            ),
+          SalesAndPoolSection(
+            salesAmount: draw.salesAmount,
+            poolAmount: draw.poolAmount,
           ),
         ],
         const SizedBox(height: 16),

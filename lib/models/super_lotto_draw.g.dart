@@ -25,13 +25,15 @@ class SuperLottoDrawAdapter extends TypeAdapter<SuperLottoDraw> {
       prizeTiers: (fields[8] as List? ?? const []).cast<SuperLottoPrizeTier>(),
       winnerSummary: fields[9] as String?,
       syncedAt: fields[10] as DateTime?,
+      salesAmount: fields[11] as String?,
+      poolAmount: fields[12] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, SuperLottoDraw obj) {
     writer
-      ..writeByte(11)
+      ..writeByte(13)
       ..writeByte(0)
       ..write(obj.issue)
       ..writeByte(1)
@@ -53,7 +55,11 @@ class SuperLottoDrawAdapter extends TypeAdapter<SuperLottoDraw> {
       ..writeByte(9)
       ..write(obj.winnerSummary)
       ..writeByte(10)
-      ..write(obj.syncedAt);
+      ..write(obj.syncedAt)
+      ..writeByte(11)
+      ..write(obj.salesAmount)
+      ..writeByte(12)
+      ..write(obj.poolAmount);
   }
 
   @override

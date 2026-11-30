@@ -37,6 +37,12 @@ class SuperLottoDraw extends HiveObject {
   @HiveField(10)
   final DateTime syncedAt;
 
+  @HiveField(11)
+  final String? salesAmount;
+
+  @HiveField(12)
+  final String? poolAmount;
+
   SuperLottoDraw({
     required this.issue,
     required this.publishDate,
@@ -48,6 +54,8 @@ class SuperLottoDraw extends HiveObject {
     List<String>? drawOrderNumbers,
     List<SuperLottoPrizeTier>? prizeTiers,
     this.winnerSummary,
+    this.salesAmount,
+    this.poolAmount,
     DateTime? syncedAt,
   })  : drawOrderNumbers = drawOrderNumbers ?? const [],
         prizeTiers = prizeTiers ?? const [],

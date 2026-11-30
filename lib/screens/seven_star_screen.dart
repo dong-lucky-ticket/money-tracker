@@ -11,6 +11,7 @@ import '../services/seven_star_repository.dart';
 import '../theme/app_colors.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/empty_state.dart';
+import '../widgets/common/sales_and_pool_section.dart';
 import 'lottery_rules_screen.dart';
 
 class SevenStarScreen extends StatefulWidget {
@@ -599,16 +600,9 @@ class _SevenStarAnnouncementBody extends StatelessWidget {
           ),
           if (draw.salesAmount != null || draw.poolAmount != null) ...[
             const SizedBox(height: 16),
-            _DetailSection(
-              title: '销售与奖池',
-              child: Column(
-                children: [
-                  if (draw.salesAmount != null)
-                    _InfoRow(label: '本期销售额', value: '${draw.salesAmount}元'),
-                  if (draw.poolAmount != null)
-                    _InfoRow(label: '开奖后奖池', value: '${draw.poolAmount}元'),
-                ],
-              ),
+            SalesAndPoolSection(
+              salesAmount: draw.salesAmount,
+              poolAmount: draw.poolAmount,
             ),
           ],
           const SizedBox(height: 16),
@@ -762,24 +756,6 @@ class _TableCell extends StatelessWidget {
       ),
     );
   }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            Expanded(child: Text(label)),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
-          ],
-        ),
-      );
 }
 
 class _StatusMessage extends StatelessWidget {

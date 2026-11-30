@@ -90,6 +90,13 @@ class SuperLottoCrawler {
       drawOrderNumbers: drawOrderNumbers,
       prizeTiers: prizeTable == null ? const [] : _parsePrizeTiers(prizeTable),
       winnerSummary: _extractLabel(pageText, '本期一等奖出自'),
+      salesAmount: _extractAmount(pageText, '本期全国销售金额') ??
+          _extractAmount(pageText, '本期销售金额') ??
+          _extractAmount(pageText, '本期销售额'),
+      poolAmount: _extractAmount(pageText, '开奖后奖池') ??
+          _extractAmount(pageText, '开奖后奖池资金') ??
+          _extractAmount(pageText, '奖池累计金额') ??
+          _extractRolledOverPoolAmount(pageText),
     );
   }
 
@@ -206,6 +213,20 @@ class SuperLottoCrawler {
     final match = RegExp('$label[：:]\\s*([^\\n\\r；;。]+)').firstMatch(text);
     final value = match?.group(1)?.trim();
     return value == null || value.isEmpty ? null : value;
+  }
+
+  String? _extractAmount(String text, String label) {
+    final match = RegExp(
+      '${RegExp.escape(label)}[：:]\\s*([\\d,]+(?:\\.\\d+)?)\\s*元?',
+    ).firstMatch(text);
+    return match?.group(1);
+  }
+
+  String? _extractRolledOverPoolAmount(String text) {
+    final match = RegExp(
+      r'([\d,]+(?:\.\d+)?)\s*元奖金滚入下期奖池',
+    ).firstMatch(text);
+    return match?.group(1);
   }
 
   List<String> _numbers(String value) => RegExp(r'\d{2}')

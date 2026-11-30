@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models/qilecai_draw.dart';
 import '../theme/app_colors.dart';
 import '../widgets/common/app_toast.dart';
+import '../widgets/common/sales_and_pool_section.dart';
 import 'lottery_rules_screen.dart';
 
 class QilecaiAnnouncementScreen extends StatefulWidget {
@@ -22,8 +23,7 @@ class QilecaiAnnouncementScreen extends StatefulWidget {
       _QilecaiAnnouncementScreenState();
 }
 
-class _QilecaiAnnouncementScreenState
-    extends State<QilecaiAnnouncementScreen> {
+class _QilecaiAnnouncementScreenState extends State<QilecaiAnnouncementScreen> {
   static const _switchThreshold = 72.0;
   late final List<QilecaiDraw> _draws;
   late final PageController _pageController;
@@ -196,6 +196,13 @@ class _AnnouncementBody extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
+          ),
+        ],
+        if (draw.salesAmount != null || draw.poolAmount != null) ...[
+          const SizedBox(height: 16),
+          SalesAndPoolSection(
+            salesAmount: draw.salesAmount,
+            poolAmount: draw.poolAmount,
           ),
         ],
         const SizedBox(height: 16),

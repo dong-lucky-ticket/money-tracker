@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models/double_color_ball_draw.dart';
 import '../theme/app_colors.dart';
 import '../widgets/common/app_toast.dart';
+import '../widgets/common/sales_and_pool_section.dart';
 import 'lottery_rules_screen.dart';
 
 class DoubleColorBallAnnouncementScreen extends StatefulWidget {
@@ -196,6 +197,13 @@ class _AnnouncementBody extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
+          ),
+        ],
+        if (draw.salesAmount != null || draw.poolAmount != null) ...[
+          const SizedBox(height: 16),
+          SalesAndPoolSection(
+            salesAmount: draw.salesAmount,
+            poolAmount: draw.poolAmount,
           ),
         ],
         const SizedBox(height: 16),

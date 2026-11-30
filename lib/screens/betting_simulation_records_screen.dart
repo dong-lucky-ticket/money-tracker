@@ -5,7 +5,10 @@ import '../models/lottery_simulation.dart';
 import '../services/lottery_simulation_repository.dart';
 import '../theme/app_colors.dart';
 import '../widgets/lottery/simulation_ticket_numbers.dart';
+import 'betting_simulator_screen.dart';
 import 'historical_record_match_screen.dart';
+
+enum _DraftCopyChoice { replace, append }
 
 class BettingSimulationRecordsScreen extends StatefulWidget {
   final SimulationLottery? initialLottery;
@@ -105,6 +108,70 @@ class _BettingSimulationRecordsScreenState
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => HistoricalRecordMatchScreen(record: record),
     ));
+  }
+
+  Future<void> _copyToSelectedList(SimulationRecord record) async {
+    if (_deleting) return;
+    List<SimulationTicket> existingTickets;
+    try {
+      existingTickets = await _repository.loadDraftTickets(record.lottery);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('读取已选号码失败，请稍后重试')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+
+    var choice = _DraftCopyChoice.replace;
+    if (existingTickets.isNotEmpty) {
+      final confirmedChoice = await showDialog<_DraftCopyChoice>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('复制到${record.lottery.shortLabel}已选列表'),
+          content: Text(
+            '目标列表已有 ${existingTickets.length} 注。请选择覆盖现有号码，或追加这条记录的 ${record.tickets.length} 注。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _DraftCopyChoice.append,
+              ),
+              child: const Text('追加'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _DraftCopyChoice.replace,
+              ),
+              child: const Text('覆盖'),
+            ),
+          ],
+        ),
+      );
+      if (confirmedChoice == null || !mounted) return;
+      choice = confirmedChoice;
+    }
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BettingSimulatorScreen(
+          initialLottery: record.lottery,
+          copiedTickets: choice == _DraftCopyChoice.replace
+              ? record.tickets
+              : [...existingTickets, ...record.tickets],
+          replaceExistingDraft: true,
+          openBasketOnLoad: true,
+        ),
+      ),
+    );
   }
 
   @override
@@ -255,8 +322,7 @@ class _BettingSimulationRecordsScreenState
         height: 22,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.primary.withOpacity(.12)),
+            shape: BoxShape.circle, color: AppColors.primary.withOpacity(.12)),
         child: Text('$index',
             style: const TextStyle(
                 color: AppColors.primary,
@@ -309,8 +375,8 @@ class _BettingSimulationRecordsScreenState
   }
 
   Widget _recordCard(SimulationRecord record) {
-    final date = DateFormat('yyyy-MM-dd HH:mm')
-        .format(record.createdAt.toLocal());
+    final date =
+        DateFormat('yyyy-MM-dd HH:mm').format(record.createdAt.toLocal());
     final expanded = _expandedRecordIds.contains(record.id);
     return Material(
       color: Colors.white,
@@ -318,7 +384,9 @@ class _BettingSimulationRecordsScreenState
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         InkWell(
+          key: ValueKey('simulation-record-${record.id}'),
           onTap: () => _toggleExpand(record.id),
+          onLongPress: _deleting ? null : () => _copyToSelectedList(record),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
             child: Row(children: [
@@ -371,14 +439,13 @@ class _BettingSimulationRecordsScreenState
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               FilledButton.icon(
-                onPressed: _deleting
-                    ? null
-                    : () => _openHistoricalMatch(record),
+                onPressed:
+                    _deleting ? null : () => _openHistoricalMatch(record),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(
@@ -393,8 +460,8 @@ class _BettingSimulationRecordsScreenState
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.danger,
                   side: const BorderSide(color: AppColors.danger),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(

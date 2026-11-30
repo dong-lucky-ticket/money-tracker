@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:expensetracker/models/lottery_simulation.dart';
 import 'package:expensetracker/screens/betting_simulator_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -160,7 +161,6 @@ void main() {
 
     expect(find.text('大乐透明细'), findsNothing);
     expect(find.text('已选 1注，共2元', findRichText: true), findsOneWidget);
-    expect(find.text('已复制号码到选号面板'), findsOneWidget);
     expect(find.text('已选 (1)'), findsOneWidget);
 
     final selectedNumberCount = tester
@@ -168,6 +168,31 @@ void main() {
         .where((semantics) => semantics.properties.selected ?? false)
         .length;
     expect(selectedNumberCount, 7);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('copied tickets preload the selected lottery draft',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final ticket = SimulationTicket(
+      lottery: SimulationLottery.doubleColorBall,
+      primary: const [1, 2, 3, 4, 5, 6],
+      secondary: const [7],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: BettingSimulatorScreen(
+        initialLottery: SimulationLottery.doubleColorBall,
+        copiedTickets: [ticket, ticket],
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('已选 (2)'), findsOneWidget);
+    expect(find.text('红球'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

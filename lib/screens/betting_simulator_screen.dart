@@ -62,7 +62,18 @@ class _RecentDraw {
 }
 
 class BettingSimulatorScreen extends StatefulWidget {
-  const BettingSimulatorScreen({super.key});
+  final SimulationLottery? initialLottery;
+  final List<SimulationTicket>? copiedTickets;
+  final bool replaceExistingDraft;
+  final bool openBasketOnLoad;
+
+  const BettingSimulatorScreen({
+    super.key,
+    this.initialLottery,
+    this.copiedTickets,
+    this.replaceExistingDraft = true,
+    this.openBasketOnLoad = false,
+  });
 
   @override
   State<BettingSimulatorScreen> createState() => _BettingSimulatorScreenState();
@@ -77,7 +88,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   };
   final _scrollController = ScrollController();
   final Set<SimulationLottery> _changedDrafts = {};
-  SimulationLottery _kind = SimulationLottery.superLotto;
+  late SimulationLottery _kind;
   bool _saving = false;
   List<_RecentDraw> _recentDraws = const [];
   bool _recentDrawsLoading = true;
@@ -100,6 +111,19 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   @override
   void initState() {
     super.initState();
+    _kind = widget.initialLottery ?? SimulationLottery.superLotto;
+    final copiedTickets = widget.copiedTickets;
+    if (copiedTickets != null) {
+      final draft = _drafts[_kind]!;
+      if (widget.replaceExistingDraft) draft.tickets.clear();
+      draft.tickets.addAll(copiedTickets);
+      _changedDrafts.add(_kind);
+    }
+    if (widget.openBasketOnLoad) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openBasket();
+      });
+    }
     _loadDraftCache();
     _loadRecentDraws(_kind);
   }
@@ -176,8 +200,15 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
       }
     } catch (_) {
       // Keep the simulator usable if cached drafts cannot be read.
-    } finally {
-      if (mounted) setState(() {});
+    }
+
+    final copiedTickets = widget.copiedTickets;
+    final copiedLottery = widget.initialLottery;
+    if (copiedTickets != null && copiedLottery != null) {
+      await _persistDraftTickets(copiedLottery);
+    }
+    if (mounted) {
+      setState(() {});
     }
   }
 
@@ -1186,11 +1217,11 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
 
                         return Container(
                           padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
-                          decoration:  BoxDecoration(
+                          decoration: BoxDecoration(
                             color: Colors.white,
                             border: const Border(
                                 bottom: BorderSide(color: AppColors.border)),
-                                borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                           child: Stack(
                             clipBehavior: Clip.none,

@@ -33,7 +33,10 @@ class SevenStarCrawler {
               ),
             );
 
-  Future<List<SevenStarDraw>> fetchDraws({int limit = 30}) async {
+  Future<List<SevenStarDraw>> fetchDraws({
+    int limit = 30,
+    Duration requestInterval = Duration.zero,
+  }) async {
     if (limit <= 0) return const [];
 
     final pageCount = (limit / _pageSize).ceil();
@@ -41,6 +44,9 @@ class SevenStarCrawler {
     try {
       final endpoint = await _endpointFromSourcePage();
       for (var page = 1; page <= pageCount; page++) {
+        if (requestInterval > Duration.zero) {
+          await Future<void>.delayed(requestInterval);
+        }
         final response = await _client.get<dynamic>(
           endpoint,
           queryParameters: {

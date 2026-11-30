@@ -39,6 +39,21 @@ class SevenStarDraw extends HiveObject {
     DateTime? syncedAt,
   })  : prizeTiers = prizeTiers ?? const [],
         syncedAt = syncedAt ?? DateTime.now();
+
+  SevenStarDraw withSalesAndPool({
+    required String? salesAmount,
+    required String? poolAmount,
+  }) =>
+      SevenStarDraw(
+        issue: issue,
+        publishDate: publishDate,
+        numbers: numbers,
+        announcementUrl: announcementUrl,
+        prizeTiers: prizeTiers,
+        salesAmount: salesAmount,
+        poolAmount: poolAmount,
+        syncedAt: syncedAt,
+      );
 }
 
 @HiveType(typeId: 8)

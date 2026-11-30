@@ -63,6 +63,27 @@ class SuperLottoDraw extends HiveObject {
 
   bool get hasAnnouncementDetails =>
       drawOrderNumbers.isNotEmpty || prizeTiers.isNotEmpty;
+
+  SuperLottoDraw withSalesAndPool({
+    required String? salesAmount,
+    required String? poolAmount,
+  }) {
+    return SuperLottoDraw(
+      issue: issue,
+      publishDate: publishDate,
+      frontNumbers: frontNumbers,
+      backNumbers: backNumbers,
+      announcementUrl: announcementUrl,
+      drawTime: drawTime,
+      drawLocation: drawLocation,
+      drawOrderNumbers: drawOrderNumbers,
+      prizeTiers: prizeTiers,
+      winnerSummary: winnerSummary,
+      salesAmount: salesAmount,
+      poolAmount: poolAmount,
+      syncedAt: syncedAt,
+    );
+  }
 }
 
 @HiveType(typeId: 4)

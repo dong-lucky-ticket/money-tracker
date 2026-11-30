@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../models/seven_star_draw.dart';
+import 'lottery_record_repair_result.dart';
 import 'seven_star_crawler.dart';
 
 class SevenStarRepository {
@@ -75,6 +76,50 @@ class SevenStarSyncService {
     final draw = refreshed.first;
     await _repository.saveAll([draw]);
     return draw;
+  }
+
+  Future<LotteryRecordRepairResult> repairFinancialData() async {
+    final cached = await _repository.loadRecent(limit: null);
+    final listing = cached.isEmpty
+        ? const <SevenStarDraw>[]
+        : await _crawler.fetchDraws(
+            limit: cached.length,
+            requestInterval: const Duration(seconds: 1),
+          );
+    final sourceByIssue = {for (final draw in listing) draw.issue: draw};
+    final failed = <String>[];
+    var updated = 0;
+    var skipped = 0;
+    for (final draw in cached) {
+      final source = sourceByIssue[draw.issue];
+      if (source == null ||
+          !isValidLotteryAmount(source.salesAmount) ||
+          !isValidLotteryAmount(source.poolAmount)) {
+        failed.add(draw.issue);
+        continue;
+      }
+      if (normalizeLotteryAmount(draw.salesAmount) ==
+              normalizeLotteryAmount(source.salesAmount) &&
+          normalizeLotteryAmount(draw.poolAmount) ==
+              normalizeLotteryAmount(source.poolAmount)) {
+        skipped++;
+      } else {
+        await _repository.saveAll([
+          draw.withSalesAndPool(
+            salesAmount: source.salesAmount,
+            poolAmount: source.poolAmount,
+          ),
+        ]);
+        updated++;
+      }
+    }
+    return LotteryRecordRepairResult(
+      category: '体彩七星彩',
+      checkedCount: cached.length,
+      updatedCount: updated,
+      skippedCount: skipped,
+      failedIssues: failed,
+    );
   }
 
   Future<SevenStarSyncResult> refreshLatest({

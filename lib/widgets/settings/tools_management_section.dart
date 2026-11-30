@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import '../../screens/betting_simulator_screen.dart';
 import '../../screens/gambling_stats_screen.dart';
+import '../../screens/lottery_record_repair_screen.dart';
 import '../../screens/unit_converter_screen.dart';
 import '../../theme/app_colors.dart';
 import 'settings_section.dart';
@@ -59,9 +59,26 @@ class ToolsManagementSection extends StatelessWidget {
               title: '单位换算',
               trailingText: '长度、面积、重量等',
               showArrow: true,
-              isLast: true,
               onTap: () async {
                 const page = UnitConverterScreen();
+                if (onOpenPage != null) {
+                  await onOpenPage!(page);
+                  return;
+                }
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => page),
+                );
+              },
+            ),
+            SettingsItem(
+              icon: Icons.build_circle_outlined,
+              iconColor: AppColors.warning,
+              title: '彩票记录修复',
+              trailingText: '修复已有开奖数据',
+              showArrow: true,
+              isLast: true,
+              onTap: () async {
+                const page = LotteryRecordRepairScreen();
                 if (onOpenPage != null) {
                   await onOpenPage!(page);
                   return;
@@ -77,5 +94,3 @@ class ToolsManagementSection extends StatelessWidget {
     );
   }
 }
-
-

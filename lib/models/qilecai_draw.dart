@@ -71,6 +71,24 @@ class QilecaiDraw extends HiveObject {
       syncedAt: syncedAt,
     );
   }
+
+  QilecaiDraw withSalesAndPool({
+    required String? salesAmount,
+    required String? poolAmount,
+  }) =>
+      QilecaiDraw(
+        issue: issue,
+        publishDate: publishDate,
+        redNumbers: redNumbers,
+        blueNumber: blueNumber,
+        announcementUrl: announcementUrl,
+        drawOrderNumbers: drawOrderNumbers,
+        prizeTiers: prizeTiers,
+        winnerSummary: winnerSummary,
+        salesAmount: salesAmount,
+        poolAmount: poolAmount,
+        syncedAt: syncedAt,
+      );
 }
 
 @HiveType(typeId: 12)

@@ -35,6 +35,22 @@ class HappyEightDraw extends HiveObject {
     DateTime? syncedAt,
   })  : prizeTiers = prizeTiers ?? const [],
         syncedAt = syncedAt ?? DateTime.now();
+
+  HappyEightDraw withSalesAndPool({
+    required String? salesAmount,
+    required String? poolAmount,
+  }) =>
+      HappyEightDraw(
+        issue: issue,
+        publishDate: publishDate,
+        numbers: numbers,
+        announcementUrl: announcementUrl,
+        prizeTiers: prizeTiers,
+        salesAmount: salesAmount,
+        poolAmount: poolAmount,
+        winnerContent: winnerContent,
+        syncedAt: syncedAt,
+      );
 }
 
 @HiveType(typeId: 10)

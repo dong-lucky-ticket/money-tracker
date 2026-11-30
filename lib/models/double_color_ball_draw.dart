@@ -71,6 +71,24 @@ class DoubleColorBallDraw extends HiveObject {
       syncedAt: syncedAt,
     );
   }
+
+  DoubleColorBallDraw withSalesAndPool({
+    required String? salesAmount,
+    required String? poolAmount,
+  }) =>
+      DoubleColorBallDraw(
+        issue: issue,
+        publishDate: publishDate,
+        redNumbers: redNumbers,
+        blueNumber: blueNumber,
+        announcementUrl: announcementUrl,
+        drawOrderNumbers: drawOrderNumbers,
+        prizeTiers: prizeTiers,
+        winnerSummary: winnerSummary,
+        salesAmount: salesAmount,
+        poolAmount: poolAmount,
+        syncedAt: syncedAt,
+      );
 }
 
 @HiveType(typeId: 6)

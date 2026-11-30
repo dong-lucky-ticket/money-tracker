@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:hive/hive.dart';
 
 import '../models/super_lotto_draw.dart';
+import 'lottery_record_repair_result.dart';
 import 'super_lotto_crawler.dart';
 
 class SuperLottoSyncResult {
@@ -82,6 +83,58 @@ class SuperLottoSyncService {
     final refreshed = await _crawler.fetchAnnouncement(existing);
     await _repository.saveAll([refreshed]);
     return refreshed;
+  }
+
+  Future<LotteryRecordRepairResult> repairFinancialData({
+    Duration requestInterval = const Duration(seconds: 1),
+    void Function(int completed, int total)? onProgress,
+  }) async {
+    final draws = await _repository.loadRecent(limit: null);
+    final pending = draws
+        .where((draw) =>
+            !isValidLotteryAmount(draw.salesAmount) ||
+            !isValidLotteryAmount(draw.poolAmount))
+        .toList();
+    final failedIssues = <String>[];
+    var updatedCount = 0;
+    var skippedCount = draws.length - pending.length;
+    onProgress?.call(0, pending.length);
+
+    for (var index = 0; index < pending.length; index++) {
+      if (index > 0 && requestInterval > Duration.zero) {
+        await Future<void>.delayed(requestInterval);
+      }
+      final draw = pending[index];
+      try {
+        final amounts = await _crawler.fetchSalesAndPool(draw);
+        final salesAmount = amounts.salesAmount ?? draw.salesAmount;
+        final poolAmount = amounts.poolAmount ?? draw.poolAmount;
+        if (!isValidLotteryAmount(salesAmount) ||
+            !isValidLotteryAmount(poolAmount)) {
+          failedIssues.add(draw.issue);
+        } else {
+          await _repository.saveAll([
+            draw.withSalesAndPool(
+              salesAmount: salesAmount,
+              poolAmount: poolAmount,
+            ),
+          ]);
+          updatedCount++;
+        }
+      } catch (_) {
+        failedIssues.add(draw.issue);
+      } finally {
+        onProgress?.call(index + 1, pending.length);
+      }
+    }
+
+    return LotteryRecordRepairResult(
+      category: '体彩大乐透',
+      checkedCount: draws.length,
+      updatedCount: updatedCount,
+      skippedCount: skippedCount,
+      failedIssues: failedIssues,
+    );
   }
 
   Future<SuperLottoSyncResult> refreshLatest({

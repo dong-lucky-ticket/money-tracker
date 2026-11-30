@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../models/happy_eight_draw.dart';
+import 'lottery_record_repair_result.dart';
 import 'happy_eight_crawler.dart';
 
 class HappyEightRepository {
@@ -58,6 +59,47 @@ class HappyEightSyncService {
     }
     await _repository.saveAll([draw]);
     return draw;
+  }
+
+  Future<LotteryRecordRepairResult> repairFinancialData() async {
+    final cached = await _repository.loadRecent(limit: null);
+    final listing = cached.isEmpty
+        ? const <HappyEightDraw>[]
+        : await _crawler.fetchDraws(limit: cached.length);
+    final sourceByIssue = {for (final draw in listing) draw.issue: draw};
+    final failed = <String>[];
+    var updated = 0;
+    var skipped = 0;
+    for (final draw in cached) {
+      final source = sourceByIssue[draw.issue];
+      if (source == null ||
+          !isValidLotteryAmount(source.salesAmount) ||
+          !isValidLotteryAmount(source.poolAmount)) {
+        failed.add(draw.issue);
+        continue;
+      }
+      if (normalizeLotteryAmount(draw.salesAmount) ==
+              normalizeLotteryAmount(source.salesAmount) &&
+          normalizeLotteryAmount(draw.poolAmount) ==
+              normalizeLotteryAmount(source.poolAmount)) {
+        skipped++;
+      } else {
+        await _repository.saveAll([
+          draw.withSalesAndPool(
+            salesAmount: source.salesAmount,
+            poolAmount: source.poolAmount,
+          ),
+        ]);
+        updated++;
+      }
+    }
+    return LotteryRecordRepairResult(
+      category: '福彩快乐8',
+      checkedCount: cached.length,
+      updatedCount: updated,
+      skippedCount: skipped,
+      failedIssues: failed,
+    );
   }
 
   Future<({List<HappyEightDraw> draws, int addedDrawCount})> refreshLatest({

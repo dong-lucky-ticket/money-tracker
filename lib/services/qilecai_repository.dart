@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:hive/hive.dart';
 
 import '../models/qilecai_draw.dart';
+import 'lottery_record_repair_result.dart';
 import 'qilecai_crawler.dart';
 
 class QilecaiSyncResult {
@@ -82,6 +83,47 @@ class QilecaiSyncService {
     final refreshed = await _crawler.fetchAnnouncement(existing);
     await _repository.saveAll([refreshed]);
     return refreshed;
+  }
+
+  Future<LotteryRecordRepairResult> repairFinancialData() async {
+    final cached = await _repository.loadRecent(limit: null);
+    final listing = cached.isEmpty
+        ? const <QilecaiDraw>[]
+        : await _crawler.fetchLatestDraws(limit: cached.length);
+    final sourceByIssue = {for (final draw in listing) draw.issue: draw};
+    final failed = <String>[];
+    var updated = 0;
+    var skipped = 0;
+    for (final draw in cached) {
+      final source = sourceByIssue[draw.issue];
+      if (source == null ||
+          !isValidLotteryAmount(source.salesAmount) ||
+          !isValidLotteryAmount(source.poolAmount)) {
+        failed.add(draw.issue);
+        continue;
+      }
+      if (normalizeLotteryAmount(draw.salesAmount) ==
+              normalizeLotteryAmount(source.salesAmount) &&
+          normalizeLotteryAmount(draw.poolAmount) ==
+              normalizeLotteryAmount(source.poolAmount)) {
+        skipped++;
+      } else {
+        await _repository.saveAll([
+          draw.withSalesAndPool(
+            salesAmount: source.salesAmount,
+            poolAmount: source.poolAmount,
+          ),
+        ]);
+        updated++;
+      }
+    }
+    return LotteryRecordRepairResult(
+      category: '福彩七乐彩',
+      checkedCount: cached.length,
+      updatedCount: updated,
+      skippedCount: skipped,
+      failedIssues: failed,
+    );
   }
 
   Future<QilecaiSyncResult> refreshLatest({

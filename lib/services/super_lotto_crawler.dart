@@ -14,6 +14,13 @@ class SuperLottoCrawlException implements Exception {
   String toString() => message;
 }
 
+class SuperLottoSalesAndPool {
+  final String? salesAmount;
+  final String? poolAmount;
+
+  const SuperLottoSalesAndPool({this.salesAmount, this.poolAmount});
+}
+
 class SuperLottoCrawler {
   static const _origin = 'https://www.js-lottery.com';
   static const _listPath = '/Lottery/_ListData';
@@ -90,6 +97,22 @@ class SuperLottoCrawler {
       drawOrderNumbers: drawOrderNumbers,
       prizeTiers: prizeTable == null ? const [] : _parsePrizeTiers(prizeTable),
       winnerSummary: _extractLabel(pageText, '本期一等奖出自'),
+      salesAmount: _extractAmount(pageText, '本期全国销售金额') ??
+          _extractAmount(pageText, '本期销售金额') ??
+          _extractAmount(pageText, '本期销售额'),
+      poolAmount: _extractAmount(pageText, '开奖后奖池') ??
+          _extractAmount(pageText, '开奖后奖池资金') ??
+          _extractAmount(pageText, '奖池累计金额') ??
+          _extractRolledOverPoolAmount(pageText),
+    );
+  }
+
+  Future<SuperLottoSalesAndPool> fetchSalesAndPool(
+    SuperLottoDraw draw,
+  ) async {
+    final document = await _getDocumentUri(Uri.parse(draw.announcementUrl));
+    final pageText = _normalize(document.body?.text ?? '');
+    return SuperLottoSalesAndPool(
       salesAmount: _extractAmount(pageText, '本期全国销售金额') ??
           _extractAmount(pageText, '本期销售金额') ??
           _extractAmount(pageText, '本期销售额'),

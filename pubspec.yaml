@@ -48,4 +48,5 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/profile_avatar_dog.png
     - assets/lottery/

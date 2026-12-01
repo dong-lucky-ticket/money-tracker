@@ -13,19 +13,26 @@ class SettingsProfileCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
       child: Row(
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primary, width: 2),
-            ),
-            child: const CircleAvatar(
-              backgroundColor: AppColors.surfaceSoft,
-              child: Icon(
-                Icons.person,
-                size: 32,
-                color: AppColors.textMuted,
+          Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    fullscreenDialog: true,
+                    builder: (_) => const _AvatarPreviewScreen(),
+                  ),
+                );
+              },
+              child: const SizedBox(
+                width: 64,
+                height: 64,
+                child: CircleAvatar(
+                  backgroundImage: AssetImage('assets/profile_avatar_dog.png'),
+                ),
               ),
             ),
           ),
@@ -59,6 +66,44 @@ class SettingsProfileCard extends StatelessWidget {
             color: const Color(0xFFD1D5DB),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AvatarPreviewScreen extends StatelessWidget {
+  const _AvatarPreviewScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 4,
+                child: SizedBox.expand(
+                  child: Image.asset(
+                    'assets/profile_avatar_dog.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                tooltip: '关闭预览',
+                icon: const Icon(Icons.close, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

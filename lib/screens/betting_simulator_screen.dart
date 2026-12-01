@@ -255,12 +255,18 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                 child: Column(
                   children: [
                     _buildToolbar(),
+                    if (_recentDrawsExpanded)
+                      SizedBox(
+                        height: MediaQuery.sizeOf(context).height * .25,
+                        child: _buildRecentDraws(),
+                      )
+                    else
+                      _buildRecentDraws(),
                     Expanded(
                       child: ListView(
                         controller: _scrollController,
                         padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
                         children: [
-                          _buildRecentDraws(),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                             child: Row(children: [
@@ -539,34 +545,54 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
           bottom: BorderSide(color: AppColors.border),
         ),
       ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (_recentDrawsLoading)
-          const SizedBox(
-            height: 38,
-            child: Center(
-              child: Text('正在读取开奖记录',
-                  style:
-                      TextStyle(color: AppColors.textTertiary, fontSize: 12)),
-            ),
-          )
-        else if (_recentDraws.isEmpty)
-          const SizedBox(
-            height: 38,
-            child: Center(
-              child: Text('暂无本地开奖记录',
-                  style:
-                      TextStyle(color: AppColors.textTertiary, fontSize: 12)),
-            ),
-          )
-        else
-          for (var index = 0; index < visible.length; index++)
-            _recentDrawRow(visible[index], index),
-      ]),
+      child: _recentDrawsLoading
+          ? const SizedBox(
+              height: 38,
+              child: Center(
+                child: Text('正在读取开奖记录',
+                    style:
+                        TextStyle(color: AppColors.textTertiary, fontSize: 12)),
+              ),
+            )
+          : _recentDraws.isEmpty
+              ? const SizedBox(
+                  height: 38,
+                  child: Center(
+                    child: Text('暂无本地开奖记录',
+                        style: TextStyle(
+                            color: AppColors.textTertiary, fontSize: 12)),
+                  ),
+                )
+              : _recentDrawsExpanded
+                  ? ListView.builder(
+                      itemCount: visible.length,
+                      itemBuilder: (context, index) =>
+                          _recentDrawRow(visible[index], index),
+                    )
+                  : _recentDrawRow(visible.first, 0),
     );
   }
 
   Widget _recentDrawRow(_RecentDraw draw, int index) {
     final latest = index == 0;
+    final rowColor =
+        index.isEven ? const Color(0xFFEFF2F5) : const Color(0xFFE9EDF1);
+    final issueLabel = '第${draw.issue}期';
+    final issueStyle = TextStyle(
+      color: latest ? AppColors.textSecondary : AppColors.textTertiary,
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+    );
+    final issuePainter = TextPainter(
+      text: TextSpan(text: issueLabel, style: issueStyle),
+      textDirection: Directionality.of(context),
+    )..layout();
+    final issueWidth = issuePainter.width + 8;
+    issuePainter.dispose();
+    final happyEight = _kind == SimulationLottery.happyEight;
+    const happyEightNumberRowHeight = 24.0;
+    final numberRows =
+        happyEight ? (draw.primary.length / 10).ceil().clamp(1, 99) : 1;
     final primaryColor = _kind == SimulationLottery.doubleColorBall ||
             _kind == SimulationLottery.qilecai
         ? AppColors.danger
@@ -576,59 +602,79 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
         ? _blue
         : AppColors.warning;
     return Material(
-      color: latest ? const Color(0xFFEFF2F5) : const Color(0xFFE9EDF1),
+      color: rowColor,
       child: InkWell(
-        onTap: latest && _recentDraws.length > 1
+        onTap: index == 0 && _recentDraws.length > 1
             ? () => setState(() => _recentDrawsExpanded = !_recentDrawsExpanded)
             : null,
         child: SizedBox(
-          height: 34,
+          height: happyEight ? happyEightNumberRowHeight * numberRows : 34,
           child: Padding(
             padding: const EdgeInsets.only(left: 8, right: 4),
             child: Row(children: [
               SizedBox(
-                width: 64,
+                width: issueWidth,
                 child: Text('第${draw.issue}期',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        color: latest
-                            ? AppColors.textSecondary
-                            : AppColors.textTertiary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600)),
+                    maxLines: 1, softWrap: false, style: issueStyle),
               ),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    ...draw.primary.map((number) => _recentNumber(
-                        number, primaryColor,
-                        pad: _kind != SimulationLottery.sevenStar)),
-                    if (draw.secondary.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
-                        child: Text('+',
-                            style: TextStyle(
-                                color: AppColors.textTertiary, fontSize: 12)),
-                      ),
-                      ...draw.secondary.map((number) => _recentNumber(
-                          number, secondaryColor,
-                          pad: _kind != SimulationLottery.sevenStar)),
+              if (happyEight)
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var start = 0;
+                          start < draw.primary.length;
+                          start += 10)
+                        SizedBox(
+                          height: happyEightNumberRowHeight,
+                          child: Row(
+                            children: [
+                              for (final number
+                                  in draw.primary.skip(start).take(10))
+                                Container(
+                                  width: happyEightNumberRowHeight,
+                                  height: happyEightNumberRowHeight,
+                                  alignment: Alignment.center,
+                                  child: Text(number,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                          color: primaryColor,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700)),
+                                ),
+                            ],
+                          ),
+                        ),
                     ],
-                  ]),
-                ),
-              ),
-              if (index == 0 && _recentDraws.length > 1)
-                SizedBox(
-                  width: 24,
-                  child: Icon(
-                    _recentDrawsExpanded
-                        ? Icons.expand_less
-                        : Icons.expand_more,
-                    size: 19,
-                    color: AppColors.textTertiary,
                   ),
+                )
+              else
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      ...draw.primary.map((number) => _recentNumber(
+                          number, primaryColor,
+                          pad: _kind != SimulationLottery.sevenStar)),
+                      if (draw.secondary.isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4),
+                          child: Text('+',
+                              style: TextStyle(
+                                  color: AppColors.textTertiary, fontSize: 12)),
+                        ),
+                        ...draw.secondary.map((number) => _recentNumber(
+                            number, secondaryColor,
+                            pad: _kind != SimulationLottery.sevenStar)),
+                      ],
+                    ]),
+                  ),
+                ),
+              if (index == 0 && _recentDraws.length > 1)
+                Icon(
+                  _recentDrawsExpanded ? Icons.expand_less : Icons.expand_more,
+                  size: 19,
+                  color: AppColors.textTertiary,
                 )
               else
                 const SizedBox(width: 24),

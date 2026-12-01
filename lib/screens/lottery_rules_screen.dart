@@ -116,12 +116,13 @@ class LotteryRulesScreen extends StatelessWidget {
                               : _isSporttery
                                   ? '每周一、周三、周六'
                                   : '每周二、周四、周日',
-                  drawTime: _isHappyEight || _isSevenStar || _isQilecai
+                  drawTime: _isHappyEight
                       ? '约21:30'
                       : _isSporttery
                           ? '约21:25'
                           : '约21:15',
-                  salesStopTime: _isHappyEight ? '每日21:00' : '开奖日20:00',
+                  salesStopTime:
+                      _isHappyEight ? '每日21:00:00' : '开奖日21:00:00',
                 ),
               ),
               const SizedBox(height: 16),

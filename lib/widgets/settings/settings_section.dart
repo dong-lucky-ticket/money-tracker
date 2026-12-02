@@ -57,6 +57,7 @@ class SettingsItem extends StatelessWidget {
   final Color iconColor;
   final String title;
   final Color? titleColor;
+  final Widget? titleSuffix;
   final String? trailingText;
   final bool showArrow;
   final Widget? customTrailing;
@@ -69,6 +70,7 @@ class SettingsItem extends StatelessWidget {
     required this.iconColor,
     required this.title,
     this.titleColor,
+    this.titleSuffix,
     this.trailingText,
     this.showArrow = false,
     this.customTrailing,
@@ -94,13 +96,25 @@ class SettingsItem extends StatelessWidget {
             Icon(icon, color: iconColor, size: 20),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: titleColor ?? AppColors.textSecondary,
-                ),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: titleColor ?? AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (titleSuffix != null) ...[
+                    const SizedBox(width: 7),
+                    titleSuffix!,
+                  ],
+                ],
               ),
             ),
             if (customTrailing != null)

@@ -20,6 +20,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   late final List<Widget> _pages = [
     HomeScreen(onOpenDrawer: _openDrawer),
     const ReportScreen(),
+    const SettingsPageScreen(),
   ];
 
   void _openDrawer() {
@@ -72,6 +73,9 @@ class _MainTabScreenState extends State<MainTabScreen> {
             _buildNavItem(0, MdiIcons.formatListBulleted, '账单'),
             const SizedBox(width: 10),
             _buildNavItem(1, MdiIcons.chartPie, '报表'),
+            const SizedBox(width: 10),
+            _buildNavItem(2, Icons.person_outline, '我的',
+                activeIcon: Icons.person),
             const SizedBox(width: 10),
           ],
         ),

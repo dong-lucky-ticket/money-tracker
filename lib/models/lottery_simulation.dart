@@ -101,6 +101,7 @@ List<int> simulationHeuristicSample({
 
 class SimulationTicket {
   final SimulationLottery lottery;
+  final DateTime addedAt;
   final List<int> primary;
   final List<int> secondary;
   final List<int> primaryDan;
@@ -111,6 +112,7 @@ class SimulationTicket {
 
   SimulationTicket({
     required this.lottery,
+    DateTime? addedAt,
     required List<int> primary,
     List<int> secondary = const [],
     this.happyEightCount = 10,
@@ -118,7 +120,8 @@ class SimulationTicket {
     List<int> primaryTuo = const [],
     List<int> secondaryDan = const [],
     List<int> secondaryTuo = const [],
-  })  : primaryDan = List.unmodifiable(_sortedNumbers(primaryDan)),
+  })  : addedAt = addedAt ?? DateTime.now(),
+        primaryDan = List.unmodifiable(_sortedNumbers(primaryDan)),
         primaryTuo = List.unmodifiable(_sortedNumbers(primaryTuo)),
         secondaryDan = List.unmodifiable(_sortedNumbers(secondaryDan)),
         secondaryTuo = List.unmodifiable(_sortedNumbers(secondaryTuo)),
@@ -205,6 +208,18 @@ class SimulationTicket {
     if (isDanTuo) return '胆拖';
     return lines > 1 ? '复式' : '单式';
   }
+
+  SimulationTicket withAddedAt(DateTime time) => SimulationTicket(
+        lottery: lottery,
+        addedAt: time,
+        primary: primary,
+        secondary: secondary,
+        happyEightCount: happyEightCount,
+        primaryDan: primaryDan,
+        primaryTuo: primaryTuo,
+        secondaryDan: secondaryDan,
+        secondaryTuo: secondaryTuo,
+      );
 
   factory SimulationTicket.random(SimulationLottery lottery, Random random,
       {int happyEightCount = 10}) {
@@ -298,6 +313,7 @@ class SimulationTicket {
 
   Map<String, dynamic> toMap() => {
         'lottery': lottery.name,
+        'addedAt': addedAt.toIso8601String(),
         'primary': primary,
         'secondary': secondary,
         'happyEightCount': happyEightCount,
@@ -309,6 +325,9 @@ class SimulationTicket {
 
   factory SimulationTicket.fromMap(Map map) => SimulationTicket(
         lottery: SimulationLottery.values.byName(map['lottery'] as String),
+        addedAt: map['addedAt'] is String
+            ? DateTime.tryParse(map['addedAt'] as String)
+            : null,
         primary: List<int>.from(map['primary'] as List),
         secondary: List<int>.from(map['secondary'] as List),
         happyEightCount: map['happyEightCount'] as int,

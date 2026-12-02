@@ -5,10 +5,16 @@ import '../models/lottery_simulation.dart';
 import '../services/lottery_simulation_repository.dart';
 import '../theme/app_colors.dart';
 import '../widgets/lottery/simulation_ticket_numbers.dart';
-import 'betting_simulator_screen.dart';
 import 'historical_record_match_screen.dart';
 
 enum _DraftCopyChoice { replace, append }
+
+class SimulationDraftCopy {
+  final SimulationLottery lottery;
+  final List<SimulationTicket> tickets;
+
+  const SimulationDraftCopy({required this.lottery, required this.tickets});
+}
 
 class BettingSimulationRecordsScreen extends StatefulWidget {
   final SimulationLottery? initialLottery;
@@ -160,15 +166,16 @@ class _BettingSimulationRecordsScreenState
       choice = confirmedChoice;
     }
 
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => BettingSimulatorScreen(
-          initialLottery: record.lottery,
-          copiedTickets: choice == _DraftCopyChoice.replace
-              ? record.tickets
-              : [...existingTickets, ...record.tickets],
-          replaceExistingDraft: true,
-          openBasketOnLoad: true,
+    final copiedAt = DateTime.now();
+    final copiedTickets =
+        record.tickets.map((ticket) => ticket.withAddedAt(copiedAt)).toList();
+    Navigator.of(context).pop(
+      SimulationDraftCopy(
+        lottery: record.lottery,
+        tickets: List.unmodifiable(
+          choice == _DraftCopyChoice.replace
+              ? copiedTickets
+              : [...existingTickets, ...copiedTickets],
         ),
       ),
     );

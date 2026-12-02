@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/lottery_simulation.dart';
@@ -225,6 +226,34 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
     }
   }
 
+  Future<void> _openSimulationRecords() async {
+    final copiedDraft = await Navigator.of(context).push<SimulationDraftCopy>(
+      MaterialPageRoute(
+        builder: (_) => BettingSimulationRecordsScreen(initialLottery: _kind),
+      ),
+    );
+    if (!mounted || copiedDraft == null) return;
+
+    final kind = copiedDraft.lottery;
+    if (_kind != kind && _lotteryPageController.hasClients) {
+      await _lotteryPageController.animateToPage(
+        kind.index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    if (!mounted) return;
+
+    setState(() {
+      _changedDrafts.add(kind);
+      _drafts[kind]!.tickets
+        ..clear()
+        ..addAll(copiedDraft.tickets);
+    });
+    if (!await _persistDraftTickets(kind) || !mounted) return;
+    await _openBasket();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -238,10 +267,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
         actions: [
           IconButton(
             tooltip: '模拟记录',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) =>
-                  BettingSimulationRecordsScreen(initialLottery: _kind),
-            )),
+            onPressed: _saving ? null : _openSimulationRecords,
             icon: const Icon(Icons.receipt_long_outlined),
           ),
         ],
@@ -1382,20 +1408,12 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                 top: 0,
                                 left: 0,
                                 child: IgnorePointer(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 7, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: _blue.withOpacity(.08),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      playTag,
-                                      style: const TextStyle(
-                                        color: _blue,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                  child: Text(
+                                    DateFormat('yyyy-MM-dd HH:mm')
+                                        .format(ticket.addedAt.toLocal()),
+                                    style: const TextStyle(
+                                      color: AppColors.textTertiary,
+                                      fontSize: 11,
                                     ),
                                   ),
                                 ),
@@ -1404,21 +1422,13 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                 top: 0,
                                 right: 8,
                                 child: IgnorePointer(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 7, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: _blue.withOpacity(.08),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      '${ticket.lines}注',
-                                      style: const TextStyle(
-                                        color: _blue,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _ticketTag(playTag),
+                                      const SizedBox(width: 6),
+                                      _ticketTag('${ticket.lines}注'),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -1503,9 +1513,10 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600),
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     _yellowButton(
@@ -1533,6 +1544,22 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
       }),
     );
   }
+
+  Widget _ticketTag(String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: _blue.withOpacity(.08),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: _blue,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
 
   Future<bool> _saveRecord() async {
     final draft = _draft;

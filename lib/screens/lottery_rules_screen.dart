@@ -121,8 +121,11 @@ class LotteryRulesScreen extends StatelessWidget {
                       : _isSporttery
                           ? '约21:25'
                           : '约21:15',
-                  salesStopTime:
-                      _isHappyEight ? '每日21:00:00' : '开奖日21:00:00',
+                  salesStopTime: _isHappyEight
+                      ? '每日21:00:00'
+                      : _isQilecai || lotteryName == '福彩双色球'
+                          ? '开奖日20:00:00'
+                          : '开奖日21:00:00',
                 ),
               ),
               const SizedBox(height: 16),

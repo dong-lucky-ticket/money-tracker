@@ -31,8 +31,13 @@ void main() {
       expect(find.text(entry.value.$1), findsOneWidget);
       expect(find.text(entry.value.$2), findsOneWidget);
       expect(find.text('停售时间'), findsOneWidget);
+      final salesStopTime = entry.key == '福彩快乐8'
+          ? '每日21:00:00'
+          : entry.key == '福彩双色球' || entry.key == '福彩七乐彩'
+              ? '开奖日20:00:00'
+              : '开奖日21:00:00';
       expect(
-        find.text(entry.key == '福彩快乐8' ? '每日21:00:00' : '开奖日21:00:00'),
+        find.text(salesStopTime),
         findsOneWidget,
       );
     }

@@ -87,6 +87,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
     for (final kind in SimulationLottery.values) kind: _SimulationDraft()
   };
   final _scrollController = ScrollController();
+  late final PageController _lotteryPageController;
   final Set<SimulationLottery> _changedDrafts = {};
   late SimulationLottery _kind;
   bool _saving = false;
@@ -112,6 +113,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   void initState() {
     super.initState();
     _kind = widget.initialLottery ?? SimulationLottery.superLotto;
+    _lotteryPageController = PageController(initialPage: _kind.index);
     final copiedTickets = widget.copiedTickets;
     if (copiedTickets != null) {
       final draft = _drafts[_kind]!;
@@ -185,6 +187,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _lotteryPageController.dispose();
     super.dispose();
   }
 
@@ -250,62 +253,12 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
             child: ClipRRect(
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(12)),
-              child: ColoredBox(
-                color: AppColors.pageBackground,
-                child: Column(
-                  children: [
-                    _buildToolbar(),
-                    if (_recentDrawsExpanded)
-                      SizedBox(
-                        height: MediaQuery.sizeOf(context).height * .25,
-                        child: _buildRecentDraws(),
-                      )
-                    else
-                      _buildRecentDraws(),
-                    Expanded(
-                      child: ListView(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                            child: Row(children: [
-                              Expanded(
-                                child: Text(
-                                  _nextDrawLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textTertiary,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: _randomSelection,
-                                icon: const Icon(Icons.shuffle, size: 17),
-                                label: const Text('机选'),
-                                style: OutlinedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    side: const BorderSide(
-                                        color: AppColors.border)),
-                              ),
-                            ]),
-                          ),
-                          const SizedBox(height: 12),
-                          if (_kind == SimulationLottery.sevenStar)
-                            Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              child: _buildDigitPicker(),
-                            )
-                          else
-                            ..._buildNumberPickers(),
-                        ],
-                      ),
-                    ),
-                    _selectionFooter(),
-                  ],
+              child: PageView.builder(
+                controller: _lotteryPageController,
+                itemCount: SimulationLottery.values.length,
+                onPageChanged: _handleLotteryPageChanged,
+                itemBuilder: (context, index) => _buildLotteryPage(
+                  SimulationLottery.values[index],
                 ),
               ),
             ),
@@ -358,15 +311,90 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   }
 
   void _selectLottery(SimulationLottery kind) {
+    if (_saving || kind == _kind || !_lotteryPageController.hasClients) return;
+    _lotteryPageController.animateToPage(
+      kind.index,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _handleLotteryPageChanged(int index) {
+    final kind = SimulationLottery.values[index];
     if (kind == _kind) return;
     setState(() {
       _kind = kind;
       _recentDrawsExpanded = false;
       _recentDraws = const [];
       _recentDrawsLoading = true;
-      _scrollController.jumpTo(0);
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
     });
     _loadRecentDraws(kind);
+  }
+
+  Widget _buildLotteryPage(SimulationLottery kind) {
+    final previousKind = _kind;
+    _kind = kind;
+    final page = ColoredBox(
+      color: AppColors.pageBackground,
+      child: Column(
+        children: [
+          _buildToolbar(),
+          if (_recentDrawsExpanded)
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height * .25,
+              child: _buildRecentDraws(),
+            )
+          else
+            _buildRecentDraws(),
+          Expanded(
+            child: ListView(
+              key: PageStorageKey('simulator-picker-${kind.name}'),
+              controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(
+                        _nextDrawLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textTertiary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _randomSelection,
+                      icon: const Icon(Icons.shuffle, size: 17),
+                      label: const Text('机选'),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(color: AppColors.border),
+                      ),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                if (kind == SimulationLottery.sevenStar)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildDigitPicker(),
+                  )
+                else
+                  ..._buildNumberPickers(),
+              ],
+            ),
+          ),
+          _selectionFooter(),
+        ],
+      ),
+    );
+    _kind = previousKind;
+    return page;
   }
 
   void _setDanTuoMode(_DanTuoMode mode) {

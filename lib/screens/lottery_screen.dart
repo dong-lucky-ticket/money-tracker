@@ -4,11 +4,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../models/super_lotto_draw.dart';
+import '../models/lottery_simulation.dart';
 import '../services/super_lotto_crawler.dart';
 import '../services/super_lotto_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
 import '../widgets/common/empty_state.dart';
+import '../widgets/lottery/lottery_simulator_fab.dart';
 import 'super_lotto_announcement_screen.dart';
 import 'lottery_rules_screen.dart';
 
@@ -258,6 +260,9 @@ class _LotteryScreenState extends State<LotteryScreen> {
         ],
       ),
       body: _buildBody(),
+      floatingActionButton: const LotterySimulatorFab(
+        lottery: SimulationLottery.superLotto,
+      ),
     );
   }
 

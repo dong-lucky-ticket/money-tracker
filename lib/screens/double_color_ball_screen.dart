@@ -4,11 +4,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../models/double_color_ball_draw.dart';
+import '../models/lottery_simulation.dart';
 import '../services/double_color_ball_crawler.dart';
 import '../services/double_color_ball_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
 import '../widgets/common/empty_state.dart';
+import '../widgets/lottery/lottery_simulator_fab.dart';
 import 'double_color_ball_announcement_screen.dart';
 import 'lottery_rules_screen.dart';
 
@@ -254,6 +256,9 @@ class _DoubleColorBallScreenState extends State<DoubleColorBallScreen> {
         ],
       ),
       body: _buildBody(),
+      floatingActionButton: const LotterySimulatorFab(
+        lottery: SimulationLottery.doubleColorBall,
+      ),
     );
   }
 

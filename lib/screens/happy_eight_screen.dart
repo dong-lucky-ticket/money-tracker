@@ -4,11 +4,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../models/happy_eight_draw.dart';
+import '../models/lottery_simulation.dart';
 import '../services/happy_eight_crawler.dart';
 import '../services/happy_eight_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
 import '../widgets/common/empty_state.dart';
+import '../widgets/lottery/lottery_simulator_fab.dart';
 import 'happy_eight_announcement_screen.dart';
 import 'lottery_rules_screen.dart';
 
@@ -197,6 +199,9 @@ class _HappyEightScreenState extends State<HappyEightScreen> {
           ],
         ),
         body: _body(),
+        floatingActionButton: const LotterySimulatorFab(
+          lottery: SimulationLottery.happyEight,
+        ),
       );
 
   Widget _body() {

@@ -4,11 +4,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../models/qilecai_draw.dart';
+import '../models/lottery_simulation.dart';
 import '../services/qilecai_crawler.dart';
 import '../services/qilecai_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
 import '../widgets/common/empty_state.dart';
+import '../widgets/lottery/lottery_simulator_fab.dart';
 import 'lottery_rules_screen.dart';
 import 'qilecai_announcement_screen.dart';
 
@@ -254,6 +256,9 @@ class _QilecaiScreenState extends State<QilecaiScreen> {
         ],
       ),
       body: _buildBody(),
+      floatingActionButton: const LotterySimulatorFab(
+        lottery: SimulationLottery.qilecai,
+      ),
     );
   }
 

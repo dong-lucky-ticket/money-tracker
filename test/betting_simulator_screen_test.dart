@@ -19,6 +19,28 @@ void main() {
     await hiveDirectory.delete(recursive: true);
   });
 
+  testWidgets('swiping the betting panel changes to the adjacent lottery',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(390, 844);
+
+    await tester.pumpWidget(const MaterialApp(
+      home: BettingSimulatorScreen(),
+    ));
+    await tester.pumpAndSettle();
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pumpAndSettle();
+
+    await tester.fling(
+        find.byType(ClipRRect).first, const Offset(-180, 0), 800);
+    await tester.pumpAndSettle();
+
+    expect(find.text('每位选择1个数字，同一数字可出现在不同位置'), findsOneWidget);
+  });
+
   testWidgets('switches lottery pickers, adds a random ticket and opens rules',
       (tester) async {
     tester.view.devicePixelRatio = 1;

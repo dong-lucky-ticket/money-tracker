@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/seven_star_draw.dart';
+import '../models/lottery_simulation.dart';
 import '../services/seven_star_crawler.dart';
 import '../services/seven_star_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/empty_state.dart';
+import '../widgets/lottery/lottery_simulator_fab.dart';
 import '../widgets/common/sales_and_pool_section.dart';
 import 'lottery_rules_screen.dart';
 
@@ -271,6 +273,9 @@ class _SevenStarScreenState extends State<SevenStarScreen> {
                         ],
                       ),
                     ),
+      floatingActionButton: const LotterySimulatorFab(
+        lottery: SimulationLottery.sevenStar,
+      ),
     );
   }
 

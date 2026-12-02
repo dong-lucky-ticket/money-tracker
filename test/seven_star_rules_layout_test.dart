@@ -7,12 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('all lottery rules show draw times after gameplay notes',
       (tester) async {
-    final schedules = <String, (String, String)>{
-      '体彩大乐透': ('每周一、周三、周六', '约21:25'),
-      '福彩双色球': ('每周二、周四、周日', '约21:15'),
-      '体彩七星彩': ('每周二、周五、周日', '约21:25'),
-      '福彩快乐8': ('每天', '约21:30'),
-      '福彩七乐彩': ('每周一、周三、周五', '约21:15'),
+    final schedules = <String, (String, String, String)>{
+      '体彩大乐透': ('每周一、周三、周六', '约21:25', '开奖日21:00:00'),
+      '福彩双色球': ('每周二、周四、周日', '约21:15', '开奖日20:00:00'),
+      '体彩七星彩': ('每周二、周五、周日', '约21:25', '开奖日21:00:00'),
+      '福彩快乐8': ('每天', '约21:30', '每日21:00:00'),
+      '福彩七乐彩': ('每周一、周三、周五', '约21:15', '开奖日20:00:00'),
     };
 
     for (final entry in schedules.entries) {
@@ -31,15 +31,7 @@ void main() {
       expect(find.text(entry.value.$1), findsOneWidget);
       expect(find.text(entry.value.$2), findsOneWidget);
       expect(find.text('停售时间'), findsOneWidget);
-      final salesStopTime = entry.key == '福彩快乐8'
-          ? '每日21:00:00'
-          : entry.key == '福彩双色球' || entry.key == '福彩七乐彩'
-              ? '开奖日20:00:00'
-              : '开奖日21:00:00';
-      expect(
-        find.text(salesStopTime),
-        findsOneWidget,
-      );
+      expect(find.text(entry.value.$3), findsOneWidget);
     }
   });
 

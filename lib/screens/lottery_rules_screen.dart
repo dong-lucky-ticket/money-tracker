@@ -2,6 +2,7 @@ import 'package:expensetracker/widgets/common/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../config/lottery_draw_schedule.dart';
 import '../theme/app_colors.dart';
 import '../widgets/lottery/prize_rules_table.dart';
 import 'in_app_web_view_screen.dart';
@@ -41,15 +42,8 @@ class LotteryRulesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lotteryName = _isHappyEight
-        ? '福彩快乐8'
-        : _isSevenStar
-            ? '体彩七星彩'
-            : _isQilecai
-                ? '福彩七乐彩'
-                : _isSporttery
-                    ? '体彩大乐透'
-                    : '福彩双色球';
+    final lotteryName = _lotteryName;
+    final drawSchedule = LotteryDrawSchedule.forLottery(lotteryName);
     final title = '$lotteryName中奖规则';
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -108,25 +102,9 @@ class LotteryRulesScreen extends StatelessWidget {
               _RuleSection(
                 title: '开奖时间',
                 child: _DrawTimeInfo(
-                  drawDays: _isHappyEight
-                      ? '每天'
-                      : _isSevenStar
-                          ? '每周二、周五、周日'
-                          : _isQilecai
-                              ? '每周一、周三、周五'
-                              : _isSporttery
-                                  ? '每周一、周三、周六'
-                                  : '每周二、周四、周日',
-                  drawTime: _isHappyEight
-                      ? '约21:30'
-                      : _isSporttery
-                          ? '约21:25'
-                          : '约21:15',
-                  salesStopTime: _isHappyEight
-                      ? '每日21:00:00'
-                      : _isQilecai || lotteryName == '福彩双色球'
-                          ? '开奖日20:00:00'
-                          : '开奖日21:00:00',
+                  drawDays: drawSchedule.drawDays,
+                  drawTime: drawSchedule.drawTime,
+                  salesStopTime: drawSchedule.salesStopTime,
                 ),
               ),
               const SizedBox(height: 16),
@@ -162,6 +140,14 @@ class LotteryRulesScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String get _lotteryName {
+    if (_isHappyEight) return '福彩快乐8';
+    if (_isSevenStar) return '体彩七星彩';
+    if (_isQilecai) return '福彩七乐彩';
+    if (lotteryType == '体彩大乐透') return '体彩大乐透';
+    return '福彩双色球';
   }
 }
 

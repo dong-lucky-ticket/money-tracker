@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../widgets/lottery/prize_rules_table.dart';
+import 'in_app_web_view_screen.dart';
 
 /// The published prize rules for the lottery products supported by the app.
 ///
@@ -844,9 +845,14 @@ class _SourceInfo extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Tooltip(
-          message: '点击复制规则地址',
+          message: '点击打开，长按复制规则地址',
           child: InkWell(
-            onTap: () async {
+            onTap: () => openInAppWebView(
+              context,
+              title: '玩法规则来源',
+              url: url,
+            ),
+            onLongPress: () async {
               await Clipboard.setData(ClipboardData(text: url));
               if (context.mounted) {
                 AppToast.showSuccess(context, '规则地址已复制');

@@ -26,6 +26,7 @@ dependencies:
   share_plus: ^7.2.2
   dio: ^5.0.0       # 网络请求，支持超时、拦截器和重试
   html: ^0.15.0     # 解析静态 HTML 公告页
+  webview_flutter: ^4.8.0
 
 dev_dependencies:
   flutter_test:

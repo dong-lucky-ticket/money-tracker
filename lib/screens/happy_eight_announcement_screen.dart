@@ -6,6 +6,7 @@ import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/sales_and_pool_section.dart';
+import 'in_app_web_view_screen.dart';
 import 'lottery_rules_screen.dart';
 
 class HappyEightAnnouncementScreen extends StatefulWidget {
@@ -198,11 +199,19 @@ class _AnnouncementBody extends StatelessWidget {
         _AnnouncementSection(
           title: '公告链接',
           child: Tooltip(
-            message: '点击复制',
+            message: '点击打开，长按复制',
             child: GestureDetector(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: draw.announcementUrl));
-                AppToast.showSuccess(context, '公告链接已复制');
+              onTap: () => openInAppWebView(
+                context,
+                title: '开奖公告',
+                url: draw.announcementUrl,
+              ),
+              onLongPress: () async {
+                await Clipboard.setData(
+                    ClipboardData(text: draw.announcementUrl));
+                if (context.mounted) {
+                  AppToast.showSuccess(context, '公告链接已复制');
+                }
               },
               child: Text(
                 draw.announcementUrl,

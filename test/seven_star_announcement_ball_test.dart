@@ -76,7 +76,7 @@ void main() {
       expect(tester.widget<Container>(ball).constraints!.maxHeight, 34);
     }
 
-    await tester.tap(find.text(announcementUrl));
+    await tester.longPress(find.text(announcementUrl));
     await tester.pump();
     expect(copiedUrl, announcementUrl);
     AppToast.dismiss();

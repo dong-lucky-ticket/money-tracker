@@ -1378,6 +1378,41 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                         onPressed: _saving
                                             ? null
                                             : () async {
+                                                final confirmed =
+                                                    await showDialog<bool>(
+                                                  context: sheetContext,
+                                                  builder: (dialogContext) =>
+                                                      AlertDialog(
+                                                    title: const Text('删除已选号码'),
+                                                    content: const Text(
+                                                        '确定从已选列表中删除这注号码吗？删除后无法恢复。'),
+                                                    actions: [
+                                                      TextButton(
+                                                        onPressed: () =>
+                                                            Navigator.of(
+                                                                    dialogContext)
+                                                                .pop(false),
+                                                        child: const Text('取消'),
+                                                      ),
+                                                      TextButton(
+                                                        onPressed: () =>
+                                                            Navigator.of(
+                                                                    dialogContext)
+                                                                .pop(true),
+                                                        style: TextButton
+                                                            .styleFrom(
+                                                          foregroundColor:
+                                                              Colors.red,
+                                                        ),
+                                                        child: const Text('删除'),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                );
+                                                if (confirmed != true ||
+                                                    !mounted) {
+                                                  return;
+                                                }
                                                 final kind = _kind;
                                                 update(() {
                                                   _changedDrafts.add(kind);

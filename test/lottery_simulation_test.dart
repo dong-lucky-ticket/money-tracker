@@ -74,6 +74,21 @@ void main() {
         SimulationTicket.random(SimulationLottery.sevenStar, Random(1));
     expect(randomSevenStar.primary, hasLength(6));
     expect(randomSevenStar.secondary, hasLength(1));
+    expect(randomSevenStar.isValid, isTrue);
+
+    final sevenDigits = SimulationTicket(
+      lottery: SimulationLottery.sevenDigits,
+      primary: [0, 1, 0, 2, 3, 0, 4],
+    );
+    expect(sevenDigits.isValid, isTrue);
+    expect(sevenDigits.primary, [0, 1, 0, 2, 3, 0, 4]);
+    expect(sevenDigits.lines, 1);
+    final randomSevenDigits =
+        SimulationTicket.random(SimulationLottery.sevenDigits, Random(2));
+    expect(randomSevenDigits.isValid, isTrue);
+    expect(randomSevenDigits.primary, hasLength(7));
+    expect(randomSevenDigits.primary.every((digit) => digit >= 0 && digit <= 9),
+        isTrue);
   });
 
   test('heuristic random sampling produces balanced valid combinations', () {

@@ -299,6 +299,7 @@ class _BettingSimulationRecordsScreenState
         SimulationLottery.sevenStar => 'assets/lottery/sevenstarlogo.jpg',
         SimulationLottery.happyEight => 'assets/lottery/block-kl8-m.png',
         SimulationLottery.qilecai => 'assets/lottery/block-qlc-m.png',
+        SimulationLottery.sevenDigits => 'assets/lottery/sevenlogo.jpg',
       };
 
   Widget _lotteryIcon(SimulationLottery lottery) => Container(

@@ -12,6 +12,7 @@ class SimulationTicketNumbers extends StatelessWidget {
   Widget build(BuildContext context) {
     final lottery = ticket.lottery;
     final isSevenStar = lottery == SimulationLottery.sevenStar;
+    final isSevenDigits = lottery == SimulationLottery.sevenDigits;
     if (ticket.isDanTuo) {
       final isSuperLotto = lottery == SimulationLottery.superLotto;
       final frontColor = isSuperLotto ? AppColors.primary : AppColors.danger;
@@ -46,7 +47,7 @@ class SimulationTicketNumbers extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _row(
-          isSevenStar
+          isSevenStar || isSevenDigits
               ? lottery.primaryLabel
               : lottery == SimulationLottery.happyEight
                   ? happyEightPlayLabel(ticket.happyEightCount)
@@ -58,7 +59,7 @@ class SimulationTicketNumbers extends StatelessWidget {
                   lottery == SimulationLottery.qilecai
               ? AppColors.danger
               : AppColors.primary,
-          pad: !isSevenStar,
+          pad: !isSevenStar && !isSevenDigits,
         ),
         if (ticket.secondary.isNotEmpty) ...[
           const SizedBox(height: 6),

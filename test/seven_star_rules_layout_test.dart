@@ -11,6 +11,11 @@ void main() {
       '体彩大乐透': ('每周一、周三、周六', '约21:25', '开奖日21:00:00'),
       '福彩双色球': ('每周二、周四、周日', '约21:15', '开奖日20:00:00'),
       '体彩七星彩': ('每周二、周五、周日', '约21:25', '开奖日21:00:00'),
+      '体彩7位数': (
+        '每周二、周四、周五、周日',
+        '14:00（江苏交通广播网 FM101.1 直播）',
+        '开奖日13:50',
+      ),
       '福彩快乐8': ('每天', '约21:30', '每日21:00:00'),
       '福彩七乐彩': ('每周一、周三、周五', '约21:15', '开奖日20:00:00'),
     };
@@ -32,6 +37,49 @@ void main() {
       expect(find.text(entry.value.$2), findsOneWidget);
       expect(find.text('停售时间'), findsOneWidget);
       expect(find.text(entry.value.$3), findsOneWidget);
+    }
+  });
+
+  testWidgets('Jiangsu 7-digit rules use the official source and schedule',
+      (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1;
+
+    for (final width in [320.0, 390.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      await tester.pumpWidget(MaterialApp(
+        home: LotteryRulesScreen(
+          key: ValueKey(width),
+          lotteryType: '体彩7位数',
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('体彩7位数中奖规则'), findsOneWidget);
+      expect(find.text('奖级与中奖条件'), findsOneWidget);
+      expect(find.text('任意连续6位号码与开奖号码对应位置相同'), findsOneWidget);
+      expect(find.text('300元'), findsOneWidget);
+      expect(find.text('20元'), findsOneWidget);
+      expect(find.text('5元'), findsOneWidget);
+      expect(find.textContaining('85%、5%、10%'), findsOneWidget);
+      expect(find.textContaining('0000000-9999999'), findsOneWidget);
+      expect(find.textContaining('500万元'), findsOneWidget);
+      expect(find.text('体彩7位数的玩法及中奖条件请查看下方江苏体彩网官方规则。'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text(
+            'https://www.js-lottery.com/wfzq/seven/wfzq/cms/post-13905.html'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.text(
+            'https://www.js-lottery.com/wfzq/seven/wfzq/cms/post-13905.html'),
+        findsOneWidget,
+      );
+      expect(find.text('来源：江苏体彩网'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     }
   });
 

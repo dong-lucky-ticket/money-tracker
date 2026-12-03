@@ -4,6 +4,7 @@ import '../../config/lottery_draw_schedule.dart';
 import '../../screens/double_color_ball_screen.dart';
 import '../../screens/happy_eight_screen.dart';
 import '../../screens/lottery_screen.dart';
+import '../../screens/seven_digits_screen.dart';
 import '../../screens/qilecai_screen.dart';
 import '../../screens/seven_star_screen.dart';
 import '../../theme/app_colors.dart';
@@ -39,6 +40,17 @@ class LotteryManagementSection extends StatelessWidget {
               titleSuffix: _todayBadgeIfDrawing('体彩七星彩', today),
               showArrow: true,
               onTap: () => _openPage(context, const SevenStarScreen()),
+            ),
+            SettingsItem(
+              icon: Icons.confirmation_number_outlined,
+              iconColor: Colors.deepOrangeAccent,
+              title: '体彩7位数',
+              titleSuffix: _todayBadgeIfDrawing('体彩7位数', today),
+              showArrow: true,
+              onTap: () => _openPage(
+                context,
+                const SevenDigitsScreen(),
+              ),
             ),
             SettingsItem(
               icon: Icons.confirmation_number_outlined,

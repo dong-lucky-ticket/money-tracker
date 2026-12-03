@@ -24,10 +24,8 @@ String? simulationPrizeLabel({
     if (!ticket.isValid || primaryDraw.length < 7 || secondaryDraw.isEmpty) {
       return null;
     }
-    final baseHits = ticket.primary
-        .toSet()
-        .intersection(primaryDraw.take(7).toSet())
-        .length;
+    final baseHits =
+        ticket.primary.toSet().intersection(primaryDraw.take(7).toSet()).length;
     final specialHit = ticket.primary.contains(secondaryDraw.single) ? 1 : 0;
     final frontCounts = _possibleHits(
         ticket.primary.length, baseHits, ticket.lottery.primaryCount);
@@ -103,6 +101,27 @@ String? simulationPrizeLabel({
         (condition) => frontHits == condition[0] && backHits == condition[1]);
     return _tierLabel(tier);
   }
+  if (ticket.lottery == SimulationLottery.sevenDigits) {
+    if (!ticket.isValid || primaryDraw.length < 7) return null;
+    var longestMatch = 0;
+    for (var start = 0; start < 7; start++) {
+      var length = 0;
+      while (start + length < 7 &&
+          ticket.primary[start + length] == primaryDraw[start + length]) {
+        length++;
+      }
+      if (length > longestMatch) longestMatch = length;
+    }
+    return switch (longestMatch) {
+      7 => '特等奖',
+      6 => '一等奖',
+      5 => '二等奖',
+      4 => '三等奖',
+      3 => '四等奖',
+      2 => '五等奖',
+      _ => null,
+    };
+  }
 
   final frontHits =
       ticket.primary.toSet().intersection(primaryDraw.toSet()).length;
@@ -121,8 +140,8 @@ String? simulationPrizeLabel({
           danCount: ticket.primaryDan.length,
           tuoCount: ticket.primaryTuo.length,
           lineSize: ticket.lottery.primaryCount)
-      : _possibleHits(ticket.primary.length, frontHits,
-          ticket.lottery.primaryCount);
+      : _possibleHits(
+          ticket.primary.length, frontHits, ticket.lottery.primaryCount);
   final backCounts = ticket.isSecondaryDanTuo
       ? _danTuoPossibleHits(
           danHits: ticket.secondaryDan
@@ -136,8 +155,8 @@ String? simulationPrizeLabel({
           danCount: ticket.secondaryDan.length,
           tuoCount: ticket.secondaryTuo.length,
           lineSize: ticket.lottery.secondaryCount)
-      : _possibleHits(ticket.secondary.length, backHits,
-          ticket.lottery.secondaryCount);
+      : _possibleHits(
+          ticket.secondary.length, backHits, ticket.lottery.secondaryCount);
 
   if (ticket.lottery == SimulationLottery.superLotto) {
     const tiers = [

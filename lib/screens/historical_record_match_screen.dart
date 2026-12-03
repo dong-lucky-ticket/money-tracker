@@ -6,11 +6,13 @@ import '../models/happy_eight_draw.dart';
 import '../models/lottery_simulation.dart';
 import '../models/qilecai_draw.dart';
 import '../models/seven_star_draw.dart';
+import '../models/seven_digits_draw.dart';
 import '../models/super_lotto_draw.dart';
 import '../services/double_color_ball_repository.dart';
 import '../services/happy_eight_repository.dart';
 import '../services/qilecai_repository.dart';
 import '../services/seven_star_repository.dart';
+import '../services/seven_digits_repository.dart';
 import '../services/super_lotto_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/simulation_prize_match.dart';
@@ -37,7 +39,8 @@ class HistoricalRecordMatchScreen extends StatefulWidget {
       _HistoricalRecordMatchScreenState();
 }
 
-class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScreen> {
+class _HistoricalRecordMatchScreenState
+    extends State<HistoricalRecordMatchScreen> {
   static const _blue = Color(0xFF1D67D4);
   static const _summaryHighlight = Color(0xFFE5737A);
   List<_HistoricalDraw> _draws = const [];
@@ -74,6 +77,9 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
         case SimulationLottery.qilecai:
           final items = await QilecaiRepository().loadRecent(limit: _limit);
           draws = items.map(_qilecai).toList();
+        case SimulationLottery.sevenDigits:
+          final items = await SevenDigitsRepository().loadRecent(limit: _limit);
+          draws = items.map(_sevenDigits).toList();
       }
       if (mounted) {
         setState(() {
@@ -92,19 +98,24 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
   }
 
   _HistoricalDraw _superLotto(SuperLottoDraw draw) => _HistoricalDraw(
-      draw.issue, draw.publishDate, _numbers(draw.frontNumbers),
+      draw.issue,
+      draw.publishDate,
+      _numbers(draw.frontNumbers),
       _numbers(draw.backNumbers));
   _HistoricalDraw _doubleColorBall(DoubleColorBallDraw draw) => _HistoricalDraw(
-      draw.issue, draw.publishDate, _numbers(draw.redNumbers),
+      draw.issue,
+      draw.publishDate,
+      _numbers(draw.redNumbers),
       _numbers([draw.blueNumber]));
   _HistoricalDraw _sevenStar(SevenStarDraw draw) => _HistoricalDraw(
-      draw.issue, draw.publishDate, _numbers(draw.numbers.take(6).toList()),
+      draw.issue,
+      draw.publishDate,
+      _numbers(draw.numbers.take(6).toList()),
       _numbers(draw.numbers.skip(6).take(1).toList()));
   _HistoricalDraw _happyEight(HappyEightDraw draw) =>
       _HistoricalDraw(draw.issue, draw.publishDate, _numbers(draw.numbers));
-  _HistoricalDraw _qilecai(QilecaiDraw draw) => _HistoricalDraw(
-      draw.issue, draw.publishDate, _numbers(draw.redNumbers),
-      _numbers([draw.blueNumber]));
+  _HistoricalDraw _qilecai(QilecaiDraw draw) => _HistoricalDraw(draw.issue,
+      draw.publishDate, _numbers(draw.redNumbers), _numbers([draw.blueNumber]));
   List<int> _numbers(List<String> values) =>
       values.map((value) => int.tryParse(value) ?? -1).toList();
 
@@ -142,6 +153,7 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
     if (label.startsWith('中')) {
       return -int.parse(label.substring(1, label.length - 1));
     }
+    if (label == '特等奖') return 0;
     const ranks = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7};
     return ranks[label.substring(0, 1)] ?? 99;
   }
@@ -152,7 +164,8 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
 
   void _openRules() {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => LotteryRulesScreen(lotteryType: widget.record.lottery.label),
+      builder: (_) =>
+          LotteryRulesScreen(lotteryType: widget.record.lottery.label),
     ));
   }
 
@@ -176,8 +189,7 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
         actions: [
           TextButton.icon(
             onPressed: _openRules,
-            style: TextButton.styleFrom(
-                foregroundColor: AppColors.textPrimary),
+            style: TextButton.styleFrom(foregroundColor: AppColors.textPrimary),
             icon: const Icon(Icons.menu_book, size: 18),
             label: const Text('中奖规则'),
           ),
@@ -212,8 +224,7 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
             Switch.adaptive(
                 value: _winnersOnly,
                 activeColor: _blue,
-                onChanged: (value) =>
-                    setState(() => _winnersOnly = value)),
+                onChanged: (value) => setState(() => _winnersOnly = value)),
           ]),
         ),
         Container(
@@ -260,8 +271,7 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
                             itemCount: visible.length,
                             separatorBuilder: (_, __) =>
                                 const Divider(height: 1),
-                            itemBuilder: (_, index) =>
-                                _drawRow(visible[index]),
+                            itemBuilder: (_, index) => _drawRow(visible[index]),
                           )),
       ]),
     );
@@ -362,6 +372,8 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
                   const TextStyle(color: AppColors.textTertiary, fontSize: 12)),
         ]),
       );
+  _HistoricalDraw _sevenDigits(SevenDigitsDraw draw) =>
+      _HistoricalDraw(draw.issue, draw.publishDate, _numbers(draw.numbers));
 
   Widget _drawRow(_HistoricalDraw draw) {
     final prize = _prizeLabel(draw);
@@ -380,13 +392,14 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
           Text(prize ?? '未中奖',
               style: TextStyle(
                   fontSize: winning ? 13 : 12,
-                  color:
-                      winning ? _summaryHighlight : AppColors.textTertiary,
+                  color: winning ? _summaryHighlight : AppColors.textTertiary,
                   fontWeight: winning ? FontWeight.w700 : FontWeight.normal)),
         ]),
         const SizedBox(height: 11),
         if (widget.record.lottery == SimulationLottery.sevenStar)
           _sevenStarBalls(draw)
+        else if (widget.record.lottery == SimulationLottery.sevenDigits)
+          _sevenDigitsBalls(draw)
         else
           _drawBalls(draw),
       ]),
@@ -483,6 +496,42 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
     });
   }
 
+  Widget _sevenDigitsBalls(_HistoricalDraw draw) {
+    final winning = _winningTicket(draw);
+    final numbers = draw.primary;
+    const spacing = 5.0;
+    const minSize = 24.0;
+    const defaultSize = 34.0;
+    return LayoutBuilder(builder: (context, constraints) {
+      if (numbers.isEmpty) return const SizedBox.shrink();
+      final available =
+          (constraints.maxWidth - (numbers.length - 1) * spacing) /
+              numbers.length;
+      final size = available.clamp(minSize, defaultSize).toDouble();
+      final balls = [
+        for (var index = 0; index < numbers.length; index++)
+          _ball(
+            numbers[index],
+            const Color(0xFF4A9BD6),
+            pad: false,
+            hit: winning != null &&
+                index < winning.primary.length &&
+                winning.primary[index] == numbers[index],
+            size: size,
+          ),
+      ];
+      if (available >= minSize) {
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var index = 0; index < balls.length; index++) ...[
+            if (index > 0) const SizedBox(width: spacing),
+            balls[index],
+          ],
+        ]);
+      }
+      return Wrap(spacing: spacing, runSpacing: 7, children: balls);
+    });
+  }
+
   Widget _ball(int number, Color color,
           {bool hit = false, bool pad = true, double size = 34}) =>
       Container(
@@ -493,8 +542,7 @@ class _HistoricalRecordMatchScreenState extends State<HistoricalRecordMatchScree
             shape: BoxShape.circle,
             color: hit ? color : Colors.white,
             border: Border.all(
-                color: color.withOpacity(hit ? 1 : .65),
-                width: hit ? 1 : .8)),
+                color: color.withOpacity(hit ? 1 : .65), width: hit ? 1 : .8)),
         child: Text(pad ? number.toString().padLeft(2, '0') : '$number',
             style: TextStyle(
                 color: hit ? Colors.white : color,

@@ -464,4 +464,34 @@ void main() {
     expect(find.text('后区'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Jiangsu 7-digit picks seven ordered digits with repeats',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: BettingSimulatorScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('七星彩'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('7位数'));
+    await tester.pumpAndSettle();
+
+    const digits = [0, 1, 0, 2, 3, 0, 4];
+    for (var position = 0; position < digits.length; position++) {
+      final picker =
+          find.byKey(ValueKey('digit-picker-$position-${digits[position]}'));
+      await tester.ensureVisible(picker);
+      await tester.tap(picker);
+      await tester.pump();
+    }
+
+    expect(find.text('已选 1注，共2元', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('选好了'));
+    await tester.pumpAndSettle();
+    expect(find.text('号码'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

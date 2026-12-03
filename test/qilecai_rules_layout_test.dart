@@ -26,6 +26,11 @@ void main() {
       expect(find.byType(PrizeRulesTable), findsOneWidget);
       expect(find.text('单注奖金'), findsOneWidget);
       expect(find.text('5元'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('https://www.cwl.gov.cn/fcpz/yxjs/qlc/'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(
           find.text('https://www.cwl.gov.cn/fcpz/yxjs/qlc/'), findsOneWidget);
     }

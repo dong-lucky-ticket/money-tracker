@@ -3,22 +3,25 @@ import 'dart:math';
 enum SimulationLottery {
   superLotto,
   sevenStar,
+  sevenDigits,
   doubleColorBall,
   happyEight,
-  qilecai
+  qilecai,
 }
 
 extension SimulationLotteryInfo on SimulationLottery {
   String get label =>
-      const ['体彩大乐透', '体彩七星彩', '福彩双色球', '福彩快乐8', '福彩七乐彩'][index];
-  String get shortLabel => const ['大乐透', '七星彩', '双色球', '快乐8', '七乐彩'][index];
-  int get primaryMax => const [35, 10, 33, 80, 30][index];
-  int get primaryCount => const [5, 6, 6, 10, 7][index];
-  int get secondaryMax => const [12, 9, 16, 0, 0][index];
-  int get secondaryCount => const [2, 1, 1, 0, 0][index];
+      const ['体彩大乐透', '体彩七星彩', '体彩7位数', '福彩双色球', '福彩快乐8', '福彩七乐彩'][index];
+  String get shortLabel =>
+      const ['大乐透', '七星彩', '7位数', '双色球', '快乐8', '七乐彩'][index];
+  int get primaryMax => const [35, 10, 10, 33, 80, 30][index];
+  int get primaryCount => const [5, 6, 7, 6, 10, 7][index];
+  int get secondaryMax => const [12, 9, 0, 16, 0, 0][index];
+  int get secondaryCount => const [2, 1, 0, 1, 0, 0][index];
   String get primaryLabel {
     if (this == SimulationLottery.doubleColorBall) return '红球';
     if (this == SimulationLottery.happyEight) return '号码';
+    if (this == SimulationLottery.sevenDigits) return '号码';
     if (this == SimulationLottery.qilecai) return '基本号码';
     return '前区';
   }
@@ -147,6 +150,11 @@ class SimulationTicket {
           secondary.single >= 0 &&
           secondary.single <= 9;
     }
+    if (lottery == SimulationLottery.sevenDigits) {
+      return primary.length == 7 &&
+          primary.every((n) => n >= 0 && n <= 9) &&
+          secondary.isEmpty;
+    }
     if (isPrimaryDanTuo) {
       if (primaryDan.isEmpty ||
           primaryTuo.isEmpty ||
@@ -186,7 +194,8 @@ class SimulationTicket {
 
   int get lines {
     if (!isValid) return 0;
-    if (lottery == SimulationLottery.sevenStar) return 1;
+    if (lottery == SimulationLottery.sevenStar ||
+        lottery == SimulationLottery.sevenDigits) return 1;
     final primaryLines = isPrimaryDanTuo
         ? simulationCombinations(
             primaryTuo.length, lottery.primaryCount - primaryDan.length)
@@ -226,31 +235,25 @@ class SimulationTicket {
     return SimulationTicket(
       lottery: lottery,
       primary: lottery == SimulationLottery.sevenStar
-          ? simulationHeuristicSample(
-              max: 10,
-              count: 6,
-              random: random,
-              allowDuplicates: true,
-            )
-          : simulationHeuristicSample(
-              max: lottery.primaryMax,
-              count: lottery == SimulationLottery.happyEight
-                  ? happyEightCount
-                  : lottery.primaryCount,
-              random: random,
-            ),
+          ? List<int>.generate(6, (_) => random.nextInt(10))
+          : lottery == SimulationLottery.sevenDigits
+              ? List<int>.generate(7, (_) => random.nextInt(10))
+              : simulationHeuristicSample(
+                  max: lottery.primaryMax,
+                  count: lottery == SimulationLottery.happyEight
+                      ? happyEightCount
+                      : lottery.primaryCount,
+                  random: random,
+                ),
       secondary: lottery == SimulationLottery.sevenStar
-          ? simulationHeuristicSample(
-              max: 10,
-              count: 1,
-              random: random,
-              allowDuplicates: true,
-            )
-          : simulationHeuristicSample(
-              max: lottery.secondaryMax,
-              count: lottery.secondaryCount,
-              random: random,
-            ),
+          ? [random.nextInt(10)]
+          : lottery == SimulationLottery.sevenDigits
+              ? const []
+              : simulationHeuristicSample(
+                  max: lottery.secondaryMax,
+                  count: lottery.secondaryCount,
+                  random: random,
+                ),
       happyEightCount: happyEightCount,
     );
   }
@@ -353,6 +356,7 @@ List<int> _unionNumbers(List<int> first, List<int> second) =>
 
 List<int> _normalizePrimary(
     SimulationLottery lottery, List<int> primary, List<int> secondary) {
+  if (lottery == SimulationLottery.sevenDigits) return List<int>.of(primary);
   if (lottery == SimulationLottery.sevenStar &&
       primary.length == 7 &&
       secondary.isEmpty) {

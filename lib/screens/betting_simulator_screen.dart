@@ -15,6 +15,7 @@ import '../services/happy_eight_repository.dart';
 import '../services/qilecai_repository.dart';
 import '../services/lottery_simulation_repository.dart';
 import '../services/seven_star_repository.dart';
+import '../services/seven_digits_repository.dart';
 import '../services/super_lotto_repository.dart';
 import '../theme/app_colors.dart';
 import '../widgets/lottery/simulation_ticket_numbers.dart';
@@ -132,10 +133,14 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   }
 
   SimulationTicket get _currentTicket {
+    final digitLottery = _kind == SimulationLottery.sevenStar ||
+        _kind == SimulationLottery.sevenDigits;
     return SimulationTicket(
       lottery: _kind,
-      primary: _kind == SimulationLottery.sevenStar
-          ? _draft.digits.take(6).whereType<int>().toList()
+      primary: digitLottery
+          ? _kind == SimulationLottery.sevenDigits
+              ? _draft.digits.whereType<int>().toList()
+              : _draft.digits.take(6).whereType<int>().toList()
           : _frontDanTuo
               ? {..._draft.primaryDan, ..._draft.primaryTuo}.toList()
               : _draft.primary.toList(),
@@ -175,6 +180,12 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
           DateTime.monday,
           DateTime.wednesday,
           DateTime.friday
+        },
+      SimulationLottery.sevenDigits => {
+          DateTime.tuesday,
+          DateTime.thursday,
+          DateTime.friday,
+          DateTime.sunday,
         },
     };
     final today = DateTime.now();
@@ -405,7 +416,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                   ]),
                 ),
                 const SizedBox(height: 12),
-                if (kind == SimulationLottery.sevenStar)
+                if (kind == SimulationLottery.sevenStar ||
+                    kind == SimulationLottery.sevenDigits)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: _buildDigitPicker(),
@@ -556,6 +568,10 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
         case SimulationLottery.qilecai:
           draws = (await QilecaiRepository().loadRecent(limit: 10))
               .map((draw) => _mapQilecaiDraw(draw))
+              .toList();
+        case SimulationLottery.sevenDigits:
+          draws = (await SevenDigitsRepository().loadRecent(limit: 10))
+              .map((draw) => _RecentDraw(draw.issue, draw.numbers))
               .toList();
       }
       if (!mounted || kind != _kind) return;
@@ -709,7 +725,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                     child: Row(children: [
                       ...draw.primary.map((number) => _recentNumber(
                           number, primaryColor,
-                          pad: _kind != SimulationLottery.sevenStar)),
+                          pad: _kind != SimulationLottery.sevenStar &&
+                              _kind != SimulationLottery.sevenDigits)),
                       if (draw.secondary.isNotEmpty) ...[
                         const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 4),
@@ -719,7 +736,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                         ),
                         ...draw.secondary.map((number) => _recentNumber(
                             number, secondaryColor,
-                            pad: _kind != SimulationLottery.sevenStar)),
+                            pad: _kind != SimulationLottery.sevenStar &&
+                                _kind != SimulationLottery.sevenDigits)),
                       ],
                     ]),
                   ),
@@ -965,12 +983,18 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   }
 
   Widget _buildDigitPicker() {
+    final isSevenDigits = _kind == SimulationLottery.sevenDigits;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('每位选择1个数字，同一数字可出现在不同位置',
-          style: TextStyle(color: AppColors.textTertiary, fontSize: 12)),
+      Text(isSevenDigits ? '每位选择1个数字，允许重复' : '每位选择1个数字，同一数字可出现在不同位置',
+          style: const TextStyle(color: AppColors.textTertiary, fontSize: 12)),
       const SizedBox(height: 12),
       for (var position = 0; position < 7; position++) ...[
-        Text(position == 6 ? '后区 · 第7位' : '前区 · 第${position + 1}位',
+        Text(
+            isSevenDigits
+                ? '第${position + 1}位'
+                : position == 6
+                    ? '后区 · 第7位'
+                    : '前区 · 第${position + 1}位',
             style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         LayoutBuilder(builder: (context, constraints) {
@@ -984,7 +1008,10 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                   child: _ball(
                     label: '$digit',
                     selected: _draft.digits[position] == digit,
-                    color: position == 6 ? AppColors.warning : _blue,
+                    color:
+                        _kind == SimulationLottery.sevenDigits || position < 6
+                            ? _blue
+                            : AppColors.warning,
                     onTap: () => setState(() => _draft.digits[position] =
                         _draft.digits[position] == digit ? null : digit),
                   )),
@@ -1147,6 +1174,13 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
 
   void _restoreSelection(SimulationTicket ticket) {
     _draft.clearSelection();
+    if (_kind == SimulationLottery.sevenDigits) {
+      for (var i = 0; i < 7; i++) {
+        _draft.digits[i] = ticket.primary[i];
+      }
+      _draft.happyEightCount = ticket.happyEightCount;
+      return;
+    }
     if (_kind == SimulationLottery.sevenStar) {
       for (var i = 0; i < 6; i++) {
         _draft.digits[i] = ticket.primary[i];

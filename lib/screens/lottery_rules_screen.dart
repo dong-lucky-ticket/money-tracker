@@ -30,6 +30,8 @@ class LotteryRulesScreen extends StatelessWidget {
 
   bool get _isSevenStar => lotteryType == '体彩七星彩';
 
+  bool get _isSevenDigits => lotteryType == '体彩7位数';
+
   bool get _isHappyEight => lotteryType == '福彩快乐8';
 
   bool get _isQilecai => lotteryType == '福彩七乐彩';
@@ -75,28 +77,32 @@ class LotteryRulesScreen extends StatelessWidget {
               const SizedBox(height: 20),
               _RuleSection(
                 title: '奖级与中奖条件',
-                child: _isHappyEight
-                    ? const _HappyEightTable()
-                    : _isSevenStar
-                        ? const _SevenStarTable()
-                        : _isQilecai
-                            ? const _QilecaiTable()
-                            : _isSporttery
-                                ? const _SuperLottoTable()
-                                : const _DoubleColorBallTable(),
+                child: _isSevenDigits
+                    ? const _SevenDigitsPrizeTable()
+                    : _isHappyEight
+                        ? const _HappyEightTable()
+                        : _isSevenStar
+                            ? const _SevenStarTable()
+                            : _isQilecai
+                                ? const _QilecaiTable()
+                                : _isSporttery
+                                    ? const _SuperLottoTable()
+                                    : const _DoubleColorBallTable(),
               ),
               const SizedBox(height: 16),
               _RuleSection(
                 title: '玩法说明',
                 child: _isHappyEight
                     ? const _HappyEightNotes()
-                    : _isSevenStar
-                        ? const _SevenStarNotes()
-                        : _isQilecai
-                            ? const _QilecaiNotes()
-                            : _isSporttery
-                                ? const _SportteryNotes()
-                                : const _DoubleColorBallNotes(),
+                    : _isSevenDigits
+                        ? const _SevenDigitsNotes()
+                        : _isSevenStar
+                            ? const _SevenStarNotes()
+                            : _isQilecai
+                                ? const _QilecaiNotes()
+                                : _isSporttery
+                                    ? const _SportteryNotes()
+                                    : const _DoubleColorBallNotes(),
               ),
               const SizedBox(height: 16),
               _RuleSection(
@@ -113,6 +119,7 @@ class LotteryRulesScreen extends StatelessWidget {
                 child: _SourceInfo(
                   isSporttery: _isSporttery,
                   isSevenStar: _isSevenStar,
+                  isSevenDigits: _isSevenDigits,
                   isHappyEight: _isHappyEight,
                   isQilecai: _isQilecai,
                 ),
@@ -145,6 +152,7 @@ class LotteryRulesScreen extends StatelessWidget {
   String get _lotteryName {
     if (_isHappyEight) return '福彩快乐8';
     if (_isSevenStar) return '体彩七星彩';
+    if (_isSevenDigits) return '体彩7位数';
     if (_isQilecai) return '福彩七乐彩';
     if (lotteryType == '体彩大乐透') return '体彩大乐透';
     return '福彩双色球';
@@ -704,6 +712,106 @@ class _SevenStarNotes extends StatelessWidget {
   }
 }
 
+class _SevenDigitsPrizeTable extends StatelessWidget {
+  const _SevenDigitsPrizeTable();
+
+  static const _tiers = <(String, String, String)>[
+    ('特等奖', '7位号码全部相同且排列一致', '浮动奖'),
+    ('一等奖', '任意连续6位号码与开奖号码对应位置相同', '浮动奖'),
+    ('二等奖', '任意连续5位号码与开奖号码对应位置相同', '浮动奖'),
+    ('三等奖', '任意连续4位号码与开奖号码对应位置相同', '300元'),
+    ('四等奖', '任意连续3位号码与开奖号码对应位置相同', '20元'),
+    ('五等奖', '任意连续2位号码与开奖号码对应位置相同', '5元'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Table(
+        columnWidths: const {
+          0: FlexColumnWidth(0.9),
+          1: FlexColumnWidth(2.8),
+          2: FlexColumnWidth(0.9),
+        },
+        border: TableBorder.all(color: AppColors.border),
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          const TableRow(
+            decoration: BoxDecoration(color: AppColors.surfaceMuted),
+            children: [
+              _SevenDigitsRuleCell('奖级', header: true),
+              _SevenDigitsRuleCell('中奖条件', header: true),
+              _SevenDigitsRuleCell('单注奖金', header: true),
+            ],
+          ),
+          for (final tier in _tiers)
+            TableRow(children: [
+              _SevenDigitsRuleCell(tier.$1),
+              _SevenDigitsRuleCell(tier.$2, align: TextAlign.left),
+              _SevenDigitsRuleCell(tier.$3),
+            ]),
+        ],
+      );
+}
+
+class _SevenDigitsRuleCell extends StatelessWidget {
+  final String text;
+  final bool header;
+  final TextAlign align;
+
+  const _SevenDigitsRuleCell(
+    this.text, {
+    this.header = false,
+    this.align = TextAlign.center,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+        child: Text(
+          text,
+          textAlign: align,
+          style: TextStyle(
+            fontSize: 11,
+            height: 1.4,
+            fontWeight: header ? FontWeight.w600 : FontWeight.normal,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      );
+}
+
+class _SevenDigitsNotes extends StatelessWidget {
+  const _SevenDigitsNotes();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '从0000000-9999999中选择任意7位自然数，号码按位顺序组成一注，允许重复数字及以0开头。每注2元，可进行2-99倍投注；单张彩票最多投注10000注。支持机选和自选。',
+            style: TextStyle(color: AppColors.textSecondary, height: 1.65),
+          ),
+          SizedBox(height: 12),
+          Text(
+            '奖金分配',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            '特等奖、一等奖、二等奖为浮动奖。扣除固定奖总额后，当期奖金余额的85%、5%、10%分别用于特等奖、一等奖、二等奖；特等奖奖金另计入奖池和调节基金转入部分。三等奖、四等奖、五等奖单注奖金分别为300元、20元、5元。单注中奖奖金最高限额500万元。',
+            style: TextStyle(color: AppColors.textSecondary, height: 1.65),
+          ),
+          SizedBox(height: 12),
+          Text(
+            '按投注号码与开奖号码中相同位置的连续数字判定中奖，每注只兑付所中最高奖级，不兼中兼得，另行设立的特别奖除外。具体奖金以当期开奖公告为准。',
+            style: TextStyle(color: AppColors.textSecondary, height: 1.65),
+          ),
+        ],
+      );
+}
+
 class _SportteryNotes extends StatelessWidget {
   const _SportteryNotes();
 
@@ -792,28 +900,36 @@ class _QilecaiNotes extends StatelessWidget {
 class _SourceInfo extends StatelessWidget {
   final bool isSporttery;
   final bool isSevenStar;
+  final bool isSevenDigits;
   final bool isHappyEight;
   final bool isQilecai;
 
   const _SourceInfo({
     required this.isSporttery,
     this.isSevenStar = false,
+    this.isSevenDigits = false,
     this.isHappyEight = false,
     this.isQilecai = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final source = isSporttery ? '中国体彩网' : '中国福彩网';
-    final url = isHappyEight
-        ? 'https://www.cwl.gov.cn/fcpz/yxjs/kl8/'
-        : isQilecai
-            ? 'https://www.cwl.gov.cn/fcpz/yxjs/qlc/'
-            : isSevenStar
-                ? 'https://www.lottery.gov.cn/qxc/index.html'
-                : isSporttery
-                    ? 'https://www.js-lottery.com/wfzq/dlt/wfjs/cms/post-146353.html'
-                    : 'https://www.cwl.gov.cn/fcpz/yxjs/ssq/';
+    final source = isSevenDigits
+        ? '江苏体彩网'
+        : isSporttery
+            ? '中国体彩网'
+            : '中国福彩网';
+    final url = isSevenDigits
+        ? 'https://www.js-lottery.com/wfzq/seven/wfzq/cms/post-13905.html'
+        : isHappyEight
+            ? 'https://www.cwl.gov.cn/fcpz/yxjs/kl8/'
+            : isQilecai
+                ? 'https://www.cwl.gov.cn/fcpz/yxjs/qlc/'
+                : isSevenStar
+                    ? 'https://www.lottery.gov.cn/qxc/index.html'
+                    : isSporttery
+                        ? 'https://www.js-lottery.com/wfzq/dlt/wfjs/cms/post-146353.html'
+                        : 'https://www.cwl.gov.cn/fcpz/yxjs/ssq/';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -826,7 +942,9 @@ class _SourceInfo extends StatelessWidget {
               ? '规则抓取日期：2026-11-24'
               : isHappyEight
                   ? '规则抓取日期：2026-11-06'
-                  : '规则抓取日期：2026-09-14',
+                  : isSevenDigits
+                      ? '规则来源：江苏体彩网'
+                      : '规则抓取日期：2026-09-14',
           style: const TextStyle(color: AppColors.textTertiary, fontSize: 12),
         ),
         const SizedBox(height: 4),

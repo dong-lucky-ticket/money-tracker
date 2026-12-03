@@ -6,11 +6,13 @@ import '../models/happy_eight_draw.dart';
 import '../models/qilecai_draw.dart';
 import '../models/lottery_simulation.dart';
 import '../models/seven_star_draw.dart';
+import '../models/seven_digits_draw.dart';
 import '../models/super_lotto_draw.dart';
 import '../services/double_color_ball_repository.dart';
 import '../services/happy_eight_repository.dart';
 import '../services/qilecai_repository.dart';
 import '../services/seven_star_repository.dart';
+import '../services/seven_digits_repository.dart';
 import '../services/super_lotto_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/simulation_prize_match.dart';
@@ -71,6 +73,9 @@ class _HistoricalMatchSheetState extends State<HistoricalMatchSheet> {
         case SimulationLottery.qilecai:
           final items = await QilecaiRepository().loadRecent(limit: _limit);
           draws = items.map(_qilecai).toList();
+        case SimulationLottery.sevenDigits:
+          final items = await SevenDigitsRepository().loadRecent(limit: _limit);
+          draws = items.map(_sevenDigits).toList();
       }
       if (mounted) {
         setState(() {
@@ -104,13 +109,12 @@ class _HistoricalMatchSheetState extends State<HistoricalMatchSheet> {
         _numbers(draw.numbers.take(6).toList()),
         _numbers(draw.numbers.skip(6).take(1).toList()),
       );
+  _HistoricalDraw _sevenDigits(SevenDigitsDraw draw) =>
+      _HistoricalDraw(draw.issue, draw.publishDate, _numbers(draw.numbers));
   _HistoricalDraw _happyEight(HappyEightDraw draw) =>
       _HistoricalDraw(draw.issue, draw.publishDate, _numbers(draw.numbers));
-  _HistoricalDraw _qilecai(QilecaiDraw draw) => _HistoricalDraw(
-      draw.issue,
-      draw.publishDate,
-      _numbers(draw.redNumbers),
-      _numbers([draw.blueNumber]));
+  _HistoricalDraw _qilecai(QilecaiDraw draw) => _HistoricalDraw(draw.issue,
+      draw.publishDate, _numbers(draw.redNumbers), _numbers([draw.blueNumber]));
   List<int> _numbers(List<String> values) =>
       values.map((value) => int.tryParse(value) ?? -1).toList();
 
@@ -198,19 +202,20 @@ class _HistoricalMatchSheetState extends State<HistoricalMatchSheet> {
                         const SizedBox(height: 12),
                         if (ticket.lottery == SimulationLottery.sevenStar)
                           _sevenStarBalls()
+                        else if (ticket.lottery ==
+                            SimulationLottery.sevenDigits)
+                          _sevenDigitsBalls()
                         else if (ticket.isDanTuo) ...[
                           if (ticket.isPrimaryDanTuo) ...[
                             _numberGroup(
-                                ticket.lottery ==
-                                        SimulationLottery.superLotto
+                                ticket.lottery == SimulationLottery.superLotto
                                     ? '前胆'
                                     : '红胆',
                                 ticket.primaryDan,
                                 const Color(0xFF4A9BD6)),
                             const SizedBox(height: 10),
                             _numberGroup(
-                                ticket.lottery ==
-                                        SimulationLottery.superLotto
+                                ticket.lottery == SimulationLottery.superLotto
                                     ? '前拖'
                                     : '红拖',
                                 ticket.primaryTuo,
@@ -235,7 +240,8 @@ class _HistoricalMatchSheetState extends State<HistoricalMatchSheet> {
                               ticket.lottery == SimulationLottery.qilecai
                                   ? '基本'
                                   : ticket.lottery.primaryLabel,
-                              ticket.primary, const Color(0xFF4A9BD6)),
+                              ticket.primary,
+                              const Color(0xFF4A9BD6)),
                           if (ticket.secondary.isNotEmpty) ...[
                             const SizedBox(height: 10),
                             _numberGroup(ticket.lottery.secondaryLabel,
@@ -345,6 +351,7 @@ class _HistoricalMatchSheetState extends State<HistoricalMatchSheet> {
     if (label.startsWith('中')) {
       return -int.parse(label.substring(1, label.length - 1));
     }
+    if (label == '特等奖') return 0;
     const ranks = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7};
     return ranks[label.substring(0, 1)] ?? 99;
   }
@@ -446,6 +453,42 @@ class _HistoricalMatchSheetState extends State<HistoricalMatchSheet> {
     });
   }
 
+  Widget _sevenDigitsBalls({_HistoricalDraw? draw}) {
+    final selected = widget.ticket.primary;
+    final numbers = draw?.primary ?? selected;
+    const spacing = 5.0;
+    const minSize = 24.0;
+    const defaultSize = 34.0;
+    return LayoutBuilder(builder: (context, constraints) {
+      if (numbers.isEmpty) return const SizedBox.shrink();
+      final available =
+          (constraints.maxWidth - (numbers.length - 1) * spacing) /
+              numbers.length;
+      final size = available.clamp(minSize, defaultSize);
+      final balls = [
+        for (var index = 0; index < numbers.length; index++)
+          _ball(
+            numbers[index],
+            const Color(0xFF4A9BD6),
+            pad: false,
+            hit: draw != null &&
+                index < selected.length &&
+                selected[index] == numbers[index],
+            size: size,
+          ),
+      ];
+      if (available >= minSize) {
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var index = 0; index < balls.length; index++) ...[
+            if (index > 0) const SizedBox(width: spacing),
+            balls[index],
+          ],
+        ]);
+      }
+      return Wrap(spacing: spacing, runSpacing: 7, children: balls);
+    });
+  }
+
   Widget _ball(int number, Color color,
           {bool hit = false, bool pad = true, double size = 37}) =>
       Container(
@@ -496,6 +539,8 @@ class _HistoricalMatchSheetState extends State<HistoricalMatchSheet> {
         const SizedBox(height: 11),
         if (lottery == SimulationLottery.sevenStar)
           _sevenStarBalls(draw: draw)
+        else if (lottery == SimulationLottery.sevenDigits)
+          _sevenDigitsBalls(draw: draw)
         else
           _drawBalls(draw, primaryColor),
       ]),

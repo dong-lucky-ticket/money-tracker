@@ -24,6 +24,17 @@ class LotteryDrawSchedule {
       salesStopTime: '开奖日21:00:00',
       weekdays: {DateTime.tuesday, DateTime.friday, DateTime.sunday},
     ),
+    '体彩7位数': LotteryDrawSchedule(
+      drawDays: '每周二、周四、周五、周日',
+      drawTime: '14:00（江苏交通广播网 FM101.1 直播）',
+      salesStopTime: '开奖日13:50',
+      weekdays: {
+        DateTime.tuesday,
+        DateTime.thursday,
+        DateTime.friday,
+        DateTime.sunday,
+      },
+    ),
     '福彩双色球': LotteryDrawSchedule(
       drawDays: '每周二、周四、周日',
       drawTime: '约21:15',

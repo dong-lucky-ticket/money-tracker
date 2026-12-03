@@ -132,6 +132,27 @@ void main() {
     );
   });
 
+  test('Jiangsu 7-digit awards the longest positional consecutive match', () {
+    final ticket = SimulationTicket(
+      lottery: SimulationLottery.sevenDigits,
+      primary: [1, 2, 3, 4, 5, 6, 7],
+    );
+    expect(
+      simulationPrizeLabel(
+        ticket: ticket,
+        primaryDraw: [9, 2, 3, 4, 5, 6, 7],
+      ),
+      '一等奖',
+    );
+    expect(
+      simulationPrizeLabel(
+        ticket: ticket,
+        primaryDraw: [1, 2, 3, 4, 5, 6, 7],
+      ),
+      '特等奖',
+    );
+  });
+
   test('Double Color Ball dan-tuo matches only lines formed by dan codes', () {
     final ticket = SimulationTicket(
       lottery: SimulationLottery.doubleColorBall,

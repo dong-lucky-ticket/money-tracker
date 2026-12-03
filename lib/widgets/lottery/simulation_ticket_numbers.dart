@@ -91,7 +91,7 @@ class SimulationTicketNumbers extends StatelessWidget {
                       height: 1.7))),
         Expanded(
           child: Wrap(
-            spacing: 8,
+            spacing: 6,
             runSpacing: 4,
             children: numbers
                 .map((number) => Text(

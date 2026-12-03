@@ -18,6 +18,8 @@ taskkill /F /IM dart.exe
 taskkill /F /IM Code.exe
 
 D:\flutter\bin\cache\lockfile
+
+$env:https_proxy="http://127.0.0.1:7892"
 ```
 
 ## 项目意图

@@ -35,49 +35,57 @@ class _MainTabScreenState extends State<MainTabScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: const Color(0xFFF7F9FC),
-      drawer: Drawer(
-        width: MediaQuery.sizeOf(context).width,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(),
-        child: SettingsScreen(onOpenPage: _openDrawerPage),
-      ),
-      body: _pages[_currentIndex],
-      floatingActionButton: _currentIndex == 0
-          ? FloatingActionButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddRecordScreen()),
-                );
-              },
-              backgroundColor: const Color(0xFF4A90E2),
-              elevation: 4,
-              shape: const CircleBorder(),
-              child: const Icon(Icons.add, color: Colors.white, size: 32),
-            )
-          : null,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: Container(
-        height: 80,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
+    return PopScope(
+      canPop: _currentIndex != 2,
+      onPopInvoked: (didPop) {
+        if (!didPop && _currentIndex == 2) {
+          setState(() => _currentIndex = 0);
+        }
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: const Color(0xFFF7F9FC),
+        drawer: Drawer(
+          width: MediaQuery.sizeOf(context).width,
+          elevation: 0,
+          shape: const RoundedRectangleBorder(),
+          child: SettingsScreen(onOpenPage: _openDrawerPage),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            const SizedBox(width: 10),
-            _buildNavItem(0, MdiIcons.formatListBulleted, '账单'),
-            const SizedBox(width: 10),
-            _buildNavItem(1, MdiIcons.chartPie, '报表'),
-            const SizedBox(width: 10),
-            _buildNavItem(2, Icons.person_outline, '我的',
-                activeIcon: Icons.person),
-            const SizedBox(width: 10),
-          ],
+        body: _pages[_currentIndex],
+        floatingActionButton: _currentIndex == 0
+            ? FloatingActionButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AddRecordScreen()),
+                  );
+                },
+                backgroundColor: const Color(0xFF4A90E2),
+                elevation: 4,
+                shape: const CircleBorder(),
+                child: const Icon(Icons.add, color: Colors.white, size: 32),
+              )
+            : null,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+        bottomNavigationBar: Container(
+          height: 80,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              const SizedBox(width: 10),
+              _buildNavItem(0, MdiIcons.formatListBulleted, '账单'),
+              const SizedBox(width: 10),
+              _buildNavItem(1, MdiIcons.chartPie, '报表'),
+              const SizedBox(width: 10),
+              _buildNavItem(2, Icons.person_outline, '我的',
+                  activeIcon: Icons.person),
+              const SizedBox(width: 10),
+            ],
+          ),
         ),
       ),
     );

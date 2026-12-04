@@ -26,12 +26,13 @@ class SuperLottoAnnouncementScreen extends StatefulWidget {
 
 class _SuperLottoAnnouncementScreenState
     extends State<SuperLottoAnnouncementScreen> {
-  static const _switchThreshold = 72.0;
+  static const _switchThreshold = 120.0;
   late final List<SuperLottoDraw> _draws;
   late final PageController _pageController;
   late int _currentIndex;
   double _overscrollDistance = 0;
   int? _overscrollDirection;
+  int? _dragStartedAtEdgeDirection;
   bool _isSwitching = false;
 
   @override
@@ -53,11 +54,31 @@ class _SuperLottoAnnouncementScreenState
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification) {
+      final metrics = notification.metrics;
+      final isAtTop = metrics.pixels <= metrics.minScrollExtent;
+      final isAtBottom = metrics.pixels >= metrics.maxScrollExtent;
+      _dragStartedAtEdgeDirection = notification.dragDetails == null
+          ? null
+          : isAtTop && isAtBottom
+              ? 0
+              : isAtTop
+                  ? -1
+                  : isAtBottom
+                      ? 1
+                      : null;
+      _overscrollDistance = 0;
+      _overscrollDirection = null;
+      return false;
+    }
     if (notification is ScrollEndNotification) {
       _overscrollDistance = 0;
       _overscrollDirection = null;
+      _dragStartedAtEdgeDirection = null;
     }
-    if (notification is! OverscrollNotification || _isSwitching) {
+    if (notification is! OverscrollNotification ||
+        _isSwitching ||
+        notification.dragDetails == null) {
       return false;
     }
 
@@ -71,6 +92,8 @@ class _SuperLottoAnnouncementScreenState
             ? 1
             : 0;
     if (direction == 0 ||
+        (_dragStartedAtEdgeDirection != 0 &&
+            direction != _dragStartedAtEdgeDirection) ||
         (_currentIndex + direction) < 0 ||
         (_currentIndex + direction) >= _draws.length) {
       return false;
@@ -133,6 +156,7 @@ class _SuperLottoAnnouncementScreenState
             _currentIndex = index;
             _overscrollDistance = 0;
             _overscrollDirection = null;
+            _dragStartedAtEdgeDirection = null;
           });
         },
         itemBuilder: (context, index) =>

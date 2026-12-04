@@ -220,6 +220,7 @@ class _AnnouncementBody extends StatelessWidget {
           SalesAndPoolSection(
             salesAmount: draw.salesAmount,
             poolAmount: draw.poolAmount,
+            fixedPoolAmount: draw.fixedPoolAmount,
           ),
         ],
         const SizedBox(height: 16),

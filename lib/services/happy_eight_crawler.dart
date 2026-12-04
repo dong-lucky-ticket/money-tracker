@@ -91,6 +91,7 @@ class HappyEightCrawler {
       prizeTiers: prizeTiers,
       salesAmount: item['sales']?.toString(),
       poolAmount: item['poolmoney']?.toString(),
+      fixedPoolAmount: _optionalText(item['gdjc']),
       winnerContent: _optionalText(item['content']),
     );
   }

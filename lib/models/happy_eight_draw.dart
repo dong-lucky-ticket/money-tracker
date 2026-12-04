@@ -22,6 +22,8 @@ class HappyEightDraw extends HiveObject {
   final DateTime syncedAt;
   @HiveField(9)
   final String? winnerContent;
+  @HiveField(10)
+  final String? fixedPoolAmount;
 
   HappyEightDraw({
     required this.issue,
@@ -32,6 +34,7 @@ class HappyEightDraw extends HiveObject {
     this.salesAmount,
     this.poolAmount,
     this.winnerContent,
+    this.fixedPoolAmount,
     DateTime? syncedAt,
   })  : prizeTiers = prizeTiers ?? const [],
         syncedAt = syncedAt ?? DateTime.now();
@@ -39,6 +42,7 @@ class HappyEightDraw extends HiveObject {
   HappyEightDraw withSalesAndPool({
     required String? salesAmount,
     required String? poolAmount,
+    String? fixedPoolAmount,
   }) =>
       HappyEightDraw(
         issue: issue,
@@ -49,6 +53,7 @@ class HappyEightDraw extends HiveObject {
         salesAmount: salesAmount,
         poolAmount: poolAmount,
         winnerContent: winnerContent,
+        fixedPoolAmount: fixedPoolAmount ?? this.fixedPoolAmount,
         syncedAt: syncedAt,
       );
 }

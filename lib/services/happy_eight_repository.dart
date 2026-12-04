@@ -81,16 +81,21 @@ class HappyEightSyncService {
       final source = sourceByIssue[draw.issue];
       if (source == null ||
           !isValidLotteryAmount(source.salesAmount) ||
-          !isValidLotteryAmount(source.poolAmount)) {
+          !isValidLotteryAmount(source.poolAmount) ||
+          (source.fixedPoolAmount != null &&
+              !isValidLotteryAmount(source.fixedPoolAmount))) {
         failed.add(draw.issue);
       } else if (draw.salesAmount == source.salesAmount &&
-          draw.poolAmount == source.poolAmount) {
+          draw.poolAmount == source.poolAmount &&
+          draw.fixedPoolAmount ==
+              (source.fixedPoolAmount ?? draw.fixedPoolAmount)) {
         skipped++;
       } else {
         await _repository.saveAll([
           draw.withSalesAndPool(
             salesAmount: source.salesAmount,
             poolAmount: source.poolAmount,
+            fixedPoolAmount: source.fixedPoolAmount,
           ),
         ]);
         updated++;

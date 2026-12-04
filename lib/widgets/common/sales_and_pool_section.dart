@@ -5,16 +5,18 @@ import '../../theme/app_colors.dart';
 class SalesAndPoolSection extends StatelessWidget {
   final String? salesAmount;
   final String? poolAmount;
+  final String? fixedPoolAmount;
 
   const SalesAndPoolSection({
     super.key,
     this.salesAmount,
     this.poolAmount,
+    this.fixedPoolAmount,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (salesAmount == null && poolAmount == null) {
+    if (salesAmount == null && poolAmount == null && fixedPoolAmount == null) {
       return const SizedBox.shrink();
     }
 
@@ -45,7 +47,12 @@ class SalesAndPoolSection extends StatelessWidget {
                     label: '本期销售额', value: '${_formatAmount(salesAmount!)}元'),
               if (poolAmount != null)
                 _InfoRow(
-                    label: '开奖后奖池', value: '${_formatAmount(poolAmount!)}元'),
+                    label: fixedPoolAmount == null ? '开奖后奖池' : '浮动奖奖池',
+                    value: '${_formatAmount(poolAmount!)}元'),
+              if (fixedPoolAmount != null)
+                _InfoRow(
+                    label: '固定奖奖池',
+                    value: '${_formatAmount(fixedPoolAmount!)}元'),
             ],
           ),
         ),

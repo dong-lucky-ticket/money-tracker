@@ -24,15 +24,16 @@ class HappyEightDrawAdapter extends TypeAdapter<HappyEightDraw> {
       prizeTiers: (fields[5] as List?)?.cast<HappyEightPrizeTier>(),
       salesAmount: fields[6] as String?,
       poolAmount: fields[7] as String?,
-      syncedAt: fields[8] as DateTime?,
       winnerContent: fields[9] as String?,
+      fixedPoolAmount: fields[10] as String?,
+      syncedAt: fields[8] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, HappyEightDraw obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.issue)
       ..writeByte(1)
@@ -50,7 +51,9 @@ class HappyEightDrawAdapter extends TypeAdapter<HappyEightDraw> {
       ..writeByte(8)
       ..write(obj.syncedAt)
       ..writeByte(9)
-      ..write(obj.winnerContent);
+      ..write(obj.winnerContent)
+      ..writeByte(10)
+      ..write(obj.fixedPoolAmount);
   }
 
   @override

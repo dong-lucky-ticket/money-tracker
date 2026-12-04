@@ -225,6 +225,30 @@ class _AnnouncementBody extends StatelessWidget {
             ),
           ),
         ],
+        if (draw.secondPrizeSpecialAwardAmount != null ||
+            draw.sixthPrizeDoublingAwardBalance != null) ...[
+          const SizedBox(height: 16),
+          _AnnouncementSection(
+            title: '派奖活动金额',
+            child: Column(
+              children: [
+                if (draw.secondPrizeSpecialAwardAmount != null)
+                  _PromotionAmountRow(
+                    label: '下期二等奖特别奖派奖金额',
+                    amount: draw.secondPrizeSpecialAwardAmount!,
+                  ),
+                if (draw.secondPrizeSpecialAwardAmount != null &&
+                    draw.sixthPrizeDoublingAwardBalance != null)
+                  const SizedBox(height: 8),
+                if (draw.sixthPrizeDoublingAwardBalance != null)
+                  _PromotionAmountRow(
+                    label: '下期六等奖翻番奖奖金余额',
+                    amount: draw.sixthPrizeDoublingAwardBalance!,
+                  ),
+              ],
+            ),
+          ),
+        ],
         if (draw.salesAmount != null || draw.poolAmount != null) ...[
           const SizedBox(height: 16),
           SalesAndPoolSection(
@@ -295,6 +319,30 @@ class _AnnouncementSection extends StatelessWidget {
             border: Border.all(color: AppColors.border),
           ),
           child: child,
+        ),
+      ],
+    );
+  }
+}
+
+class _PromotionAmountRow extends StatelessWidget {
+  final String label;
+  final String amount;
+
+  const _PromotionAmountRow({required this.label, required this.amount});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+        const SizedBox(height: 4),
+        Text(
+          '$amount元',
+          textAlign: TextAlign.end,
+          style: const TextStyle(
+              fontWeight: FontWeight.w600, color: AppColors.textPrimary),
         ),
       ],
     );

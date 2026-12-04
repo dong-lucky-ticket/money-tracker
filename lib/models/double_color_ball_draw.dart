@@ -37,6 +37,15 @@ class DoubleColorBallDraw extends HiveObject {
   @HiveField(10)
   final DateTime syncedAt;
 
+  @HiveField(11)
+  final String? secondPrizeSpecialAwardAmount;
+
+  @HiveField(12)
+  final String? sixthPrizeDoublingAwardBalance;
+
+  @HiveField(13)
+  final bool? promotionDetailsParsed;
+
   DoubleColorBallDraw({
     required this.issue,
     required this.publishDate,
@@ -48,6 +57,9 @@ class DoubleColorBallDraw extends HiveObject {
     this.winnerSummary,
     this.salesAmount,
     this.poolAmount,
+    this.secondPrizeSpecialAwardAmount,
+    this.sixthPrizeDoublingAwardBalance,
+    this.promotionDetailsParsed = false,
     DateTime? syncedAt,
   })  : drawOrderNumbers = drawOrderNumbers ?? const [],
         prizeTiers = prizeTiers ?? const [],
@@ -56,7 +68,13 @@ class DoubleColorBallDraw extends HiveObject {
   bool get hasAnnouncementDetails =>
       drawOrderNumbers.isNotEmpty || prizeTiers.isNotEmpty;
 
-  DoubleColorBallDraw copyWith({String? salesAmount, String? poolAmount}) {
+  DoubleColorBallDraw copyWith({
+    String? salesAmount,
+    String? poolAmount,
+    String? secondPrizeSpecialAwardAmount,
+    String? sixthPrizeDoublingAwardBalance,
+    bool? promotionDetailsParsed,
+  }) {
     return DoubleColorBallDraw(
       issue: issue,
       publishDate: publishDate,
@@ -68,6 +86,12 @@ class DoubleColorBallDraw extends HiveObject {
       winnerSummary: winnerSummary,
       salesAmount: salesAmount ?? this.salesAmount,
       poolAmount: poolAmount ?? this.poolAmount,
+      secondPrizeSpecialAwardAmount:
+          secondPrizeSpecialAwardAmount ?? this.secondPrizeSpecialAwardAmount,
+      sixthPrizeDoublingAwardBalance:
+          sixthPrizeDoublingAwardBalance ?? this.sixthPrizeDoublingAwardBalance,
+      promotionDetailsParsed:
+          promotionDetailsParsed ?? this.promotionDetailsParsed,
       syncedAt: syncedAt,
     );
   }
@@ -87,6 +111,9 @@ class DoubleColorBallDraw extends HiveObject {
         winnerSummary: winnerSummary,
         salesAmount: salesAmount,
         poolAmount: poolAmount,
+        secondPrizeSpecialAwardAmount: secondPrizeSpecialAwardAmount,
+        sixthPrizeDoublingAwardBalance: sixthPrizeDoublingAwardBalance,
+        promotionDetailsParsed: promotionDetailsParsed,
         syncedAt: syncedAt,
       );
 }

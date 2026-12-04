@@ -101,6 +101,9 @@ class DoubleColorBallCrawler {
       winnerSummary: _textForLabel(document, '一等奖中奖情况'),
       salesAmount: _extractAmount(pageText, '本期销售金额') ?? draw.salesAmount,
       poolAmount: _extractAmount(pageText, '下期一等奖奖池累计金额') ?? draw.poolAmount,
+      secondPrizeSpecialAwardAmount: _extractAmount(pageText, '下期二等奖特别奖派奖金额'),
+      sixthPrizeDoublingAwardBalance: _extractAmount(pageText, '下期六等奖翻番奖奖金余额'),
+      promotionDetailsParsed: true,
     );
   }
 

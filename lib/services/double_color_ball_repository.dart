@@ -149,7 +149,9 @@ class DoubleColorBallSyncService {
         addedDrawCount++;
         mergedDraws.add(listedDraw);
       } else if (existingDraw.hasAnnouncementDetails) {
-        skippedAnnouncementCount++;
+        if (existingDraw.promotionDetailsParsed == true) {
+          skippedAnnouncementCount++;
+        }
         mergedDraws.add(existingDraw.copyWith(
           salesAmount: listedDraw.salesAmount,
           poolAmount: listedDraw.poolAmount,
@@ -164,7 +166,9 @@ class DoubleColorBallSyncService {
 
     final pendingIndexes = <int>[
       for (var index = 0; index < mergedDraws.length; index++)
-        if (!mergedDraws[index].hasAnnouncementDetails) index,
+        if (!mergedDraws[index].hasAnnouncementDetails ||
+            mergedDraws[index].promotionDetailsParsed != true)
+          index,
     ];
     final resolved = List<DoubleColorBallDraw>.from(mergedDraws);
     final failedIssues = <String>[];

@@ -362,8 +362,14 @@ class SevenDigitsAnnouncementScreen extends StatefulWidget {
 
 class _SevenDigitsAnnouncementScreenState
     extends State<SevenDigitsAnnouncementScreen> {
+  static const _switchThreshold = 120.0;
   late int _index;
   late SevenDigitsDraw _draw;
+  late final PageController _pageController;
+  double _overscrollDistance = 0;
+  int? _overscrollDirection;
+  int? _dragStartedAtEdgeDirection;
+  bool _isSwitching = false;
   bool _loading = false;
 
   @override
@@ -372,32 +378,98 @@ class _SevenDigitsAnnouncementScreenState
     _index = widget.draws.indexWhere((item) => item.issue == widget.draw.issue);
     if (_index < 0) _index = 0;
     _draw = widget.draw;
+    _pageController = PageController(initialPage: _index);
     if (_draw.prizeTiers.isEmpty) _loadDetails();
   }
 
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadDetails() async {
+    final requestedDraw = _draw;
     setState(() => _loading = true);
     try {
-      final updated = await widget.service.refreshAnnouncement(_draw);
-      if (mounted) {
+      final updated = await widget.service.refreshAnnouncement(requestedDraw);
+      if (mounted && _draw.issue == requestedDraw.issue) {
         setState(() {
           _draw = updated;
           _loading = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && _draw.issue == requestedDraw.issue) {
+        setState(() => _loading = false);
+      }
     }
   }
 
-  void _move(int delta) {
-    final index = (_index + delta).clamp(0, widget.draws.length - 1);
-    if (index == _index) return;
-    setState(() {
-      _index = index;
-      _draw = widget.draws[index];
-    });
-    if (_draw.prizeTiers.isEmpty) _loadDetails();
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification) {
+      final metrics = notification.metrics;
+      final isAtTop = metrics.pixels <= metrics.minScrollExtent;
+      final isAtBottom = metrics.pixels >= metrics.maxScrollExtent;
+      _dragStartedAtEdgeDirection = notification.dragDetails == null
+          ? null
+          : isAtTop && isAtBottom
+              ? 0
+              : isAtTop
+                  ? -1
+                  : isAtBottom
+                      ? 1
+                      : null;
+      _overscrollDistance = 0;
+      _overscrollDirection = null;
+      return false;
+    }
+    if (notification is ScrollEndNotification) {
+      _overscrollDistance = 0;
+      _overscrollDirection = null;
+      _dragStartedAtEdgeDirection = null;
+    }
+    if (notification is! OverscrollNotification ||
+        _isSwitching ||
+        notification.dragDetails == null) {
+      return false;
+    }
+
+    final isAtTop =
+        notification.metrics.pixels <= notification.metrics.minScrollExtent;
+    final isAtBottom =
+        notification.metrics.pixels >= notification.metrics.maxScrollExtent;
+    final direction = notification.overscroll < 0 && isAtTop
+        ? -1
+        : notification.overscroll > 0 && isAtBottom
+            ? 1
+            : 0;
+    final targetIndex = _index + direction;
+    if (direction == 0 ||
+        (_dragStartedAtEdgeDirection != 0 &&
+            direction != _dragStartedAtEdgeDirection) ||
+        targetIndex < 0 ||
+        targetIndex >= widget.draws.length) {
+      return false;
+    }
+
+    if (_overscrollDirection != direction) {
+      _overscrollDirection = direction;
+      _overscrollDistance = 0;
+    }
+    _overscrollDistance += notification.overscroll.abs();
+    if (_overscrollDistance >= _switchThreshold) {
+      _isSwitching = true;
+      _overscrollDistance = 0;
+      _pageController
+          .animateToPage(
+            targetIndex,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+          )
+          .whenComplete(() => _isSwitching = false);
+    }
+    return false;
   }
 
   @override
@@ -420,122 +492,135 @@ class _SevenDigitsAnnouncementScreenState
             ),
           ],
         ),
-        body: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-            children: [
-              const Text('体彩7位数',
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary)),
-              const SizedBox(height: 4),
-              Text('发布日期 ${formatLotteryDrawDate(_draw.publishDate)}',
-                  style: const TextStyle(color: AppColors.textTertiary)),
-              const SizedBox(height: 20),
-              _Section(
-                  title: '开奖号码',
-                  child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _draw.numbers
-                          .map((n) => _Ball(n, size: 36))
-                          .toList())),
-              const SizedBox(height: 16),
-              _Section(
-                  title: '本期中奖情况',
-                  child: _loading
-                      ? const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Center(child: CircularProgressIndicator()))
-                      : _draw.prizeTiers.isEmpty
-                          ? const Text('该期中奖详情暂未解析成功。')
-                          : Table(
-                              columnWidths: const {
-                                0: FlexColumnWidth(1.15),
-                                1: FlexColumnWidth(1),
-                                2: FlexColumnWidth(1.25),
-                                3: FlexColumnWidth(1.45),
-                              },
-                              border: TableBorder.all(color: AppColors.border),
-                              children: [
-                                const TableRow(
-                                    decoration: BoxDecoration(
-                                        color: AppColors.surfaceMuted),
-                                    children: [
-                                      _Cell('奖级', true),
-                                      _Cell('中奖注数', true),
-                                      _Cell('单注奖金', true),
-                                      _Cell('应派奖金合计', true),
-                                    ]),
-                                ..._draw.prizeTiers
-                                    .map((tier) => TableRow(children: [
-                                          _Cell(tier.level),
-                                          _Cell(tier.winnerCount),
-                                          _Cell(tier.singlePrize),
-                                          _Cell(
-                                              '${formatLotteryTotal((parseLotteryAmount(tier.winnerCount) ?? 0) * (parseLotteryAmount(tier.singlePrize) ?? 0))}元'),
-                                        ])),
-                                TableRow(
-                                  decoration: const BoxDecoration(
-                                      color: AppColors.surfaceMuted),
+        body: PageView.builder(
+          controller: _pageController,
+          scrollDirection: Axis.vertical,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: widget.draws.length,
+          onPageChanged: (index) {
+            setState(() {
+              _index = index;
+              _draw = widget.draws[index];
+              _loading = _draw.prizeTiers.isEmpty;
+              _overscrollDistance = 0;
+              _overscrollDirection = null;
+              _dragStartedAtEdgeDirection = null;
+            });
+            if (_draw.prizeTiers.isEmpty) _loadDetails();
+          },
+          itemBuilder: (context, index) {
+            final draw = index == _index ? _draw : widget.draws[index];
+            return NotificationListener<ScrollNotification>(
+              onNotification: _handleScrollNotification,
+              child: ListView(
+                key: PageStorageKey('seven-digits-${draw.issue}'),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                children: [
+                  const Text('体彩7位数',
+                      style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary)),
+                  const SizedBox(height: 4),
+                  Text('发布日期 ${formatLotteryDrawDate(draw.publishDate)}',
+                      style: const TextStyle(color: AppColors.textTertiary)),
+                  const SizedBox(height: 20),
+                  _Section(
+                      title: '开奖号码',
+                      child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: draw.numbers
+                              .map((n) => _Ball(n, size: 36))
+                              .toList())),
+                  const SizedBox(height: 16),
+                  _Section(
+                      title: '本期中奖情况',
+                      child: _loading && draw.issue == _draw.issue
+                          ? const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Center(child: CircularProgressIndicator()))
+                          : draw.prizeTiers.isEmpty
+                              ? const Text('该期中奖详情暂未解析成功。')
+                              : Table(
+                                  columnWidths: const {
+                                    0: FlexColumnWidth(1.15),
+                                    1: FlexColumnWidth(1),
+                                    2: FlexColumnWidth(1.25),
+                                    3: FlexColumnWidth(1.45),
+                                  },
+                                  border:
+                                      TableBorder.all(color: AppColors.border),
                                   children: [
-                                    const _Cell('合计'),
-                                    const _Cell('--'),
-                                    const _Cell('--'),
-                                    _Cell(
-                                      '${formatLotteryTotal(_draw.prizeTiers.fold<num>(0, (sum, tier) {
-                                        final count = parseLotteryAmount(
-                                            tier.winnerCount);
-                                        final prize = parseLotteryAmount(
-                                            tier.singlePrize);
-                                        return sum +
-                                            (count == null || prize == null
-                                                ? 0
-                                                : count * prize);
-                                      }))}元',
+                                    const TableRow(
+                                        decoration: BoxDecoration(
+                                            color: AppColors.surfaceMuted),
+                                        children: [
+                                          _Cell('奖级', true),
+                                          _Cell('中奖注数', true),
+                                          _Cell('单注奖金', true),
+                                          _Cell('应派奖金合计', true),
+                                        ]),
+                                    ...draw.prizeTiers
+                                        .map((tier) => TableRow(children: [
+                                              _Cell(tier.level),
+                                              _Cell(tier.winnerCount),
+                                              _Cell(tier.singlePrize),
+                                              _Cell(
+                                                  '${formatLotteryTotal((parseLotteryAmount(tier.winnerCount) ?? 0) * (parseLotteryAmount(tier.singlePrize) ?? 0))}元'),
+                                            ])),
+                                    TableRow(
+                                      decoration: const BoxDecoration(
+                                          color: AppColors.surfaceMuted),
+                                      children: [
+                                        const _Cell('合计'),
+                                        const _Cell('--'),
+                                        const _Cell('--'),
+                                        _Cell(
+                                          '${formatLotteryTotal(draw.prizeTiers.fold<num>(0, (sum, tier) {
+                                            final count = parseLotteryAmount(
+                                                tier.winnerCount);
+                                            final prize = parseLotteryAmount(
+                                                tier.singlePrize);
+                                            return sum +
+                                                (count == null || prize == null
+                                                    ? 0
+                                                    : count * prize);
+                                          }))}元',
+                                        ),
+                                      ],
                                     ),
                                   ],
-                                ),
-                              ],
-                            )),
-              if (_draw.salesAmount != null || _draw.poolAmount != null) ...[
-                const SizedBox(height: 16),
-                SalesAndPoolSection(
-                    salesAmount: _draw.salesAmount,
-                    poolAmount: _draw.poolAmount),
-              ],
-              const SizedBox(height: 16),
-              _Section(
-                  title: '公告链接',
-                  child: InkWell(
-                    onTap: () => openInAppWebView(context,
-                        title: '开奖公告', url: _draw.announcementUrl),
-                    onLongPress: () async {
-                      await Clipboard.setData(
-                          ClipboardData(text: _draw.announcementUrl));
-                      if (context.mounted) {
-                        AppToast.showSuccess(context, '公告链接已复制');
-                      }
-                    },
-                    child: Text(_draw.announcementUrl,
-                        style: const TextStyle(
-                            color: AppColors.primary,
-                            decoration: TextDecoration.underline)),
-                  )),
-              const SizedBox(height: 20),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                TextButton.icon(
-                    onPressed: _index + 1 < widget.draws.length
-                        ? () => _move(1)
-                        : null,
-                    icon: const Icon(Icons.chevron_left),
-                    label: const Text('上一期')),
-                TextButton.icon(
-                    onPressed: _index > 0 ? () => _move(-1) : null,
-                    icon: const Icon(Icons.chevron_right),
-                    label: const Text('下一期')),
-              ]),
-            ]),
+                                )),
+                  if (draw.salesAmount != null || draw.poolAmount != null) ...[
+                    const SizedBox(height: 16),
+                    SalesAndPoolSection(
+                        salesAmount: draw.salesAmount,
+                        poolAmount: draw.poolAmount),
+                  ],
+                  const SizedBox(height: 16),
+                  _Section(
+                      title: '公告链接',
+                      child: InkWell(
+                        onTap: () => openInAppWebView(context,
+                            title: '开奖公告', url: draw.announcementUrl),
+                        onLongPress: () async {
+                          await Clipboard.setData(
+                              ClipboardData(text: draw.announcementUrl));
+                          if (context.mounted) {
+                            AppToast.showSuccess(context, '公告链接已复制');
+                          }
+                        },
+                        child: Text(draw.announcementUrl,
+                            style: const TextStyle(
+                                color: AppColors.primary,
+                                decoration: TextDecoration.underline)),
+                      )),
+                ],
+              ),
+            );
+          },
+        ),
       );
 }
 

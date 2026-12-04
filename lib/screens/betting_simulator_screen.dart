@@ -983,9 +983,10 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   }
 
   Widget _buildDigitPicker() {
+    final isSevenStar = _kind == SimulationLottery.sevenStar;
     final isSevenDigits = _kind == SimulationLottery.sevenDigits;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(isSevenDigits ? '每位选择1个数字，允许重复' : '每位选择1个数字，同一数字可出现在不同位置',
+      Text(isSevenDigits ? '每位选择1个数字，允许重复' : '前区每位选1个0–9；后区特别号选1个0–14',
           style: const TextStyle(color: AppColors.textTertiary, fontSize: 12)),
       const SizedBox(height: 12),
       for (var position = 0; position < 7; position++) ...[
@@ -993,14 +994,16 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
             isSevenDigits
                 ? '第${position + 1}位'
                 : position == 6
-                    ? '后区 · 第7位'
+                    ? '后区 · 特别号（0–14）'
                     : '前区 · 第${position + 1}位',
             style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         LayoutBuilder(builder: (context, constraints) {
-          final size = (constraints.maxWidth - 4 * 10) / 5;
+          final digitCount = isSevenStar && position == 6 ? 15 : 10;
+          const columns = 5;
+          final size = (constraints.maxWidth - (columns - 1) * 10) / columns;
           return Wrap(spacing: 10, runSpacing: 10, children: [
-            for (var digit = 0; digit < 10; digit++)
+            for (var digit = 0; digit < digitCount; digit++)
               SizedBox(
                   key: ValueKey('digit-picker-$position-$digit'),
                   width: size,

@@ -68,6 +68,19 @@ void main() {
       ),
       '一等奖',
     );
+    final drawWithSpecialFourteen = SimulationTicket(
+      lottery: SimulationLottery.sevenStar,
+      primary: [4, 1, 2, 4, 6, 2],
+      secondary: [14],
+    );
+    expect(
+      simulationPrizeLabel(
+        ticket: drawWithSpecialFourteen,
+        primaryDraw: [4, 1, 2, 4, 6, 2],
+        secondaryDraw: [14],
+      ),
+      '一等奖',
+    );
 
     final happyEight = SimulationTicket(
       lottery: SimulationLottery.happyEight,

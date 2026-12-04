@@ -45,6 +45,20 @@ void main() {
     expect(sevenStar.isValid, isTrue);
     expect(sevenStar.primary, [1, 1, 3, 4, 5, 6]);
     expect(sevenStar.secondary, [7]);
+    final sevenStarWithFourteen = SimulationTicket(
+      lottery: SimulationLottery.sevenStar,
+      primary: [4, 1, 2, 4, 6, 2],
+      secondary: [14],
+    );
+    expect(sevenStarWithFourteen.isValid, isTrue);
+    expect(
+      SimulationTicket(
+        lottery: SimulationLottery.sevenStar,
+        primary: [4, 1, 2, 4, 6, 2],
+        secondary: [15],
+      ).isValid,
+      isFalse,
+    );
     final restoredLegacySevenStar = SimulationTicket.fromMap({
       'lottery': SimulationLottery.sevenStar.name,
       'primary': [1, 1, 3, 4, 5, 6, 7],
@@ -74,7 +88,17 @@ void main() {
         SimulationTicket.random(SimulationLottery.sevenStar, Random(1));
     expect(randomSevenStar.primary, hasLength(6));
     expect(randomSevenStar.secondary, hasLength(1));
+    expect(randomSevenStar.secondary.single, inInclusiveRange(0, 14));
     expect(randomSevenStar.isValid, isTrue);
+    final randomSevenStarSpecials = List.generate(
+      100,
+      (seed) =>
+          SimulationTicket.random(SimulationLottery.sevenStar, Random(seed))
+              .secondary
+              .single,
+    );
+    expect(randomSevenStarSpecials, everyElement(inInclusiveRange(0, 14)));
+    expect(randomSevenStarSpecials.any((number) => number > 9), isTrue);
 
     final sevenDigits = SimulationTicket(
       lottery: SimulationLottery.sevenDigits,

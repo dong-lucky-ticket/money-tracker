@@ -706,7 +706,7 @@ class _SevenStarNotes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text(
-      '每注从0-9中选择7位号码，前区为前6位，后区为最后1位，单注投注金额2元。所有中奖条件均要求对应位置号码相同；具体规则以中国体彩网相关公告为准。',
+      '每注由前区6位和后区1位特别号组成。前区每位从0-9中选择1个号码，后区特别号从0-14中选择1个号码，单注投注金额2元。所有中奖条件均要求对应位置号码相同；具体规则以中国体彩网相关公告为准。',
       style: TextStyle(color: AppColors.textSecondary, height: 1.65),
     );
   }

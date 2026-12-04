@@ -16,7 +16,7 @@ extension SimulationLotteryInfo on SimulationLottery {
       const ['大乐透', '七星彩', '7位数', '双色球', '快乐8', '七乐彩'][index];
   int get primaryMax => const [35, 10, 10, 33, 80, 30][index];
   int get primaryCount => const [5, 6, 7, 6, 10, 7][index];
-  int get secondaryMax => const [12, 9, 0, 16, 0, 0][index];
+  int get secondaryMax => const [12, 14, 0, 16, 0, 0][index];
   int get secondaryCount => const [2, 1, 0, 1, 0, 0][index];
   String get primaryLabel {
     if (this == SimulationLottery.doubleColorBall) return '红球';
@@ -148,7 +148,7 @@ class SimulationTicket {
           primary.every((n) => n >= 0 && n <= 9) &&
           secondary.length == 1 &&
           secondary.single >= 0 &&
-          secondary.single <= 9;
+          secondary.single <= 14;
     }
     if (lottery == SimulationLottery.sevenDigits) {
       return primary.length == 7 &&
@@ -246,7 +246,7 @@ class SimulationTicket {
                   random: random,
                 ),
       secondary: lottery == SimulationLottery.sevenStar
-          ? [random.nextInt(10)]
+          ? [random.nextInt(15)]
           : lottery == SimulationLottery.sevenDigits
               ? const []
               : simulationHeuristicSample(

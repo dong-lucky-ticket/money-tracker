@@ -18,9 +18,9 @@ void main() {
     Hive.registerAdapter(SevenStarPrizeTierAdapter());
     await SevenStarRepository().saveAll([
       SevenStarDraw(
-        issue: '26116',
-        publishDate: DateTime(2026, 10, 11),
-        numbers: const ['1', '2', '3', '4', '5', '6', '7'],
+        issue: '26134',
+        publishDate: DateTime(2026, 11, 22),
+        numbers: const ['7', '2', '4', '7', '6', '3', '14'],
         announcementUrl: 'https://example.com/draw',
       ),
     ]);
@@ -40,8 +40,8 @@ void main() {
 
     final ticket = SimulationTicket(
       lottery: SimulationLottery.sevenStar,
-      primary: [1, 2, 3, 4, 5, 6],
-      secondary: [7],
+      primary: [7, 2, 4, 7, 6, 3],
+      secondary: [14],
     );
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(body: HistoricalMatchSheet(ticket: ticket)),
@@ -50,6 +50,7 @@ void main() {
 
     expect(find.text('前区'), findsNothing);
     expect(find.text('后区'), findsNothing);
+    expect(find.text('14'), findsWidgets);
     final balls = find.byWidgetPredicate((widget) =>
         widget is Container &&
         widget.decoration is BoxDecoration &&

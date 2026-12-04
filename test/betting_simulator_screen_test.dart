@@ -38,7 +38,7 @@ void main() {
         find.byType(ClipRRect).first, const Offset(-180, 0), 800);
     await tester.pumpAndSettle();
 
-    expect(find.text('每位选择1个数字，同一数字可出现在不同位置'), findsOneWidget);
+    expect(find.text('前区每位选1个0–9；后区特别号选1个0–14'), findsOneWidget);
   });
 
   testWidgets('switches lottery pickers, adds a random ticket and opens rules',
@@ -450,13 +450,18 @@ void main() {
     await tester.tap(find.text('七星彩'));
     await tester.pumpAndSettle();
 
-    for (var position = 0; position < 7; position++) {
+    for (var position = 0; position < 6; position++) {
       final picker =
           find.byKey(ValueKey('digit-picker-$position-${position + 1}'));
       await tester.ensureVisible(picker);
       await tester.tap(picker);
       await tester.pumpAndSettle();
     }
+    final specialFourteen = find.byKey(const ValueKey('digit-picker-6-14'));
+    expect(specialFourteen, findsOneWidget);
+    await tester.ensureVisible(specialFourteen);
+    await tester.tap(specialFourteen);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('选好了'));
     await tester.pumpAndSettle();

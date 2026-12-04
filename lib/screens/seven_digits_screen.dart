@@ -10,6 +10,7 @@ import '../services/seven_digits_crawler.dart';
 import '../services/seven_digits_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
+import '../utils/lottery_prize_totals.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/empty_state.dart';
 import '../widgets/common/sales_and_pool_section.dart';
@@ -449,6 +450,12 @@ class _SevenDigitsAnnouncementScreenState
                       : _draw.prizeTiers.isEmpty
                           ? const Text('该期中奖详情暂未解析成功。')
                           : Table(
+                              columnWidths: const {
+                                0: FlexColumnWidth(1.15),
+                                1: FlexColumnWidth(1),
+                                2: FlexColumnWidth(1.25),
+                                3: FlexColumnWidth(1.45),
+                              },
                               border: TableBorder.all(color: AppColors.border),
                               children: [
                                 const TableRow(
@@ -456,15 +463,39 @@ class _SevenDigitsAnnouncementScreenState
                                         color: AppColors.surfaceMuted),
                                     children: [
                                       _Cell('奖级', true),
-                                      _Cell('本地中奖注数', true),
+                                      _Cell('中奖注数', true),
                                       _Cell('单注奖金', true),
+                                      _Cell('应派奖金合计', true),
                                     ]),
                                 ..._draw.prizeTiers
                                     .map((tier) => TableRow(children: [
                                           _Cell(tier.level),
                                           _Cell(tier.winnerCount),
                                           _Cell(tier.singlePrize),
+                                          _Cell(
+                                              '${formatLotteryTotal((parseLotteryAmount(tier.winnerCount) ?? 0) * (parseLotteryAmount(tier.singlePrize) ?? 0))}元'),
                                         ])),
+                                TableRow(
+                                  decoration: const BoxDecoration(
+                                      color: AppColors.surfaceMuted),
+                                  children: [
+                                    const _Cell('合计'),
+                                    const _Cell('--'),
+                                    const _Cell('--'),
+                                    _Cell(
+                                      '${formatLotteryTotal(_draw.prizeTiers.fold<num>(0, (sum, tier) {
+                                        final count = parseLotteryAmount(
+                                            tier.winnerCount);
+                                        final prize = parseLotteryAmount(
+                                            tier.singlePrize);
+                                        return sum +
+                                            (count == null || prize == null
+                                                ? 0
+                                                : count * prize);
+                                      }))}元',
+                                    ),
+                                  ],
+                                ),
                               ],
                             )),
               if (_draw.salesAmount != null || _draw.poolAmount != null) ...[
@@ -555,11 +586,11 @@ class _Cell extends StatelessWidget {
   const _Cell(this.text, [this.header = false]);
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       child: Text(text,
           textAlign: TextAlign.center,
           style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: header ? FontWeight.w600 : FontWeight.normal,
               color: AppColors.textSecondary)));
 }

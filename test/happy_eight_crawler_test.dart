@@ -73,6 +73,10 @@ void main() {
 
     expect(find.text('“选十中十”中奖情况：'), findsOneWidget);
     expect(find.text('湖北1注。'), findsOneWidget);
+    expect(find.text('应派奖金合计'), findsOneWidget);
+    final prizeTable = tester.widget<Table>(find.byType(Table).first);
+    expect(prizeTable.children.last.children.length, 4);
+    expect(find.text('5,000,000 元'), findsNWidgets(3));
     final ball = find.ancestor(
       of: find.text('01'),
       matching: find.byWidgetPredicate(

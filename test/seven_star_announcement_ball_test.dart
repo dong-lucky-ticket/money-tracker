@@ -54,6 +54,8 @@ void main() {
     expect(find.text('中奖注数'), findsOneWidget);
     expect(find.text('应派奖金合计'), findsOneWidget);
     expect(find.text('12345元'), findsOneWidget);
+    expect(prizeTable.children.last.children.length, 4);
+    expect(find.text('合计'), findsOneWidget);
     expect(find.text('公告链接'), findsOneWidget);
     expect(find.text(announcementUrl), findsOneWidget);
 

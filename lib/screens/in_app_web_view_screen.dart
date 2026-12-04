@@ -2,15 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../theme/app_colors.dart';
+import 'in_app_pdf_viewer_screen.dart';
+
+bool isPdfDocumentUrl(String url) =>
+    Uri.tryParse(url)?.path.toLowerCase().endsWith('.pdf') ?? false;
 
 Future<void> openInAppWebView(
   BuildContext context, {
   required String title,
   required String url,
 }) {
+  final screen = isPdfDocumentUrl(url)
+      ? InAppPdfViewerScreen(title: title, url: url)
+      : InAppWebViewScreen(title: title, url: url);
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) => InAppWebViewScreen(title: title, url: url),
+      builder: (_) => screen,
     ),
   );
 }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../models/happy_eight_draw.dart';
 import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
+import '../utils/lottery_prize_totals.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/sales_and_pool_section.dart';
 import 'in_app_web_view_screen.dart';
@@ -338,8 +339,9 @@ class _PrizeTierTable extends StatelessWidget {
     return Table(
       columnWidths: const {
         0: FlexColumnWidth(1.2),
-        1: FlexColumnWidth(1.2),
-        2: FlexColumnWidth(1.6),
+        1: FlexColumnWidth(1),
+        2: FlexColumnWidth(1.2),
+        3: FlexColumnWidth(1.5),
       },
       border: TableBorder.all(color: AppColors.border),
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
@@ -350,6 +352,7 @@ class _PrizeTierTable extends StatelessWidget {
             _TableCell('玩法', isHeader: true),
             _TableCell('中奖注数', isHeader: true),
             _TableCell('单注奖金', isHeader: true),
+            _TableCell('应派奖金合计', isHeader: true),
           ],
         ),
         ...tiers.map(
@@ -358,8 +361,26 @@ class _PrizeTierTable extends StatelessWidget {
               _TableCell(_playName(tier.play)),
               _TableCell(_money(tier.betCount)),
               _TableCell('${_money(tier.singlePrize)} 元'),
+              _TableCell(
+                  '${formatLotteryTotal((parseLotteryAmount(tier.betCount) ?? 0) * (parseLotteryAmount(tier.singlePrize) ?? 0))} 元'),
             ],
           ),
+        ),
+        TableRow(
+          decoration: const BoxDecoration(color: AppColors.surfaceMuted),
+          children: [
+            const _TableCell('合计'),
+            const _TableCell('--'),
+            const _TableCell('--'),
+            _TableCell(
+              '${formatLotteryTotal(tiers.fold<num>(0, (sum, tier) {
+                final count = parseLotteryAmount(tier.betCount);
+                final prize = parseLotteryAmount(tier.singlePrize);
+                return sum +
+                    (count == null || prize == null ? 0 : count * prize);
+              }))} 元',
+            ),
+          ],
         ),
       ],
     );

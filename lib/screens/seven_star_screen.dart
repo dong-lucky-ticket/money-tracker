@@ -10,6 +10,7 @@ import '../services/seven_star_crawler.dart';
 import '../services/seven_star_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/lottery_draw_date.dart';
+import '../utils/lottery_prize_totals.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/empty_state.dart';
 import '../widgets/lottery/lottery_simulator_fab.dart';
@@ -742,6 +743,17 @@ class _PrizeTierTable extends StatelessWidget {
               _TableCell(tier.totalPrize),
             ],
           ),
+        ),
+        TableRow(
+          decoration: const BoxDecoration(color: AppColors.surfaceMuted),
+          children: [
+            const _TableCell('合计'),
+            const _TableCell('--'),
+            const _TableCell('--'),
+            _TableCell(
+              '${formatLotteryTotal(sumLotteryValues(tiers.map((tier) => tier.totalPrize)))}元',
+            ),
+          ],
         ),
       ],
     );

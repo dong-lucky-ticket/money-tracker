@@ -166,16 +166,13 @@ class _BettingSimulationRecordsScreenState
       choice = confirmedChoice;
     }
 
-    final copiedAt = DateTime.now();
-    final copiedTickets =
-        record.tickets.map((ticket) => ticket.withAddedAt(copiedAt)).toList();
     Navigator.of(context).pop(
       SimulationDraftCopy(
         lottery: record.lottery,
         tickets: List.unmodifiable(
           choice == _DraftCopyChoice.replace
-              ? copiedTickets
-              : [...existingTickets, ...copiedTickets],
+              ? record.tickets
+              : [...existingTickets, ...record.tickets],
         ),
       ),
     );

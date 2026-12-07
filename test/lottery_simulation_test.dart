@@ -163,6 +163,7 @@ void main() {
     final ticket = SimulationTicket(
       lottery: SimulationLottery.superLotto,
       addedAt: DateTime.utc(2026, 11, 10, 8, 30),
+      updatedAt: DateTime.utc(2026, 11, 11, 9, 45),
       primary: [1, 2, 3, 4, 5],
       secondary: [6, 7],
     );
@@ -185,6 +186,13 @@ void main() {
     expect(restored.single.tickets.single.secondary, [6, 7]);
     expect(restored.single.tickets.single.addedAt,
         DateTime.utc(2026, 11, 10, 8, 30));
+    expect(restored.single.tickets.single.updatedAt,
+        DateTime.utc(2026, 11, 11, 9, 45));
+    final edited = restored.single.tickets.single.withTimestamps(
+      updatedAt: DateTime.utc(2026, 11, 12, 10),
+    );
+    expect(edited.addedAt, DateTime.utc(2026, 11, 10, 8, 30));
+    expect(edited.updatedAt, DateTime.utc(2026, 11, 12, 10));
   });
 
   test('persists draft tickets separately and updates them immediately',

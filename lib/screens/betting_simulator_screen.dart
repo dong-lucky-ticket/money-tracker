@@ -1113,7 +1113,12 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                           if (editingIndex != null &&
                               editingIndex >= 0 &&
                               editingIndex < _draft.tickets.length) {
-                            _draft.tickets[editingIndex] = _currentTicket;
+                            final original = _draft.tickets[editingIndex];
+                            _draft.tickets[editingIndex] = _currentTicket
+                                .withTimestamps(
+                                  addedAt: original.addedAt,
+                                  updatedAt: DateTime.now(),
+                                );
                           } else {
                             _draft.tickets.add(_currentTicket);
                           }
@@ -1482,7 +1487,9 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                 child: IgnorePointer(
                                   child: Text(
                                     DateFormat('yyyy-MM-dd HH:mm')
-                                        .format(ticket.addedAt.toLocal()),
+                                        .format((ticket.updatedAt ??
+                                                ticket.addedAt)
+                                            .toLocal()),
                                     style: const TextStyle(
                                       color: AppColors.textTertiary,
                                       fontSize: 11,

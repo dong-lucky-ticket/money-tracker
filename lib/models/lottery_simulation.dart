@@ -105,6 +105,7 @@ List<int> simulationHeuristicSample({
 class SimulationTicket {
   final SimulationLottery lottery;
   final DateTime addedAt;
+  final DateTime? updatedAt;
   final List<int> primary;
   final List<int> secondary;
   final List<int> primaryDan;
@@ -116,6 +117,7 @@ class SimulationTicket {
   SimulationTicket({
     required this.lottery,
     DateTime? addedAt,
+    this.updatedAt,
     required List<int> primary,
     List<int> secondary = const [],
     this.happyEightCount = 10,
@@ -218,9 +220,11 @@ class SimulationTicket {
     return lines > 1 ? '复式' : '单式';
   }
 
-  SimulationTicket withAddedAt(DateTime time) => SimulationTicket(
+  SimulationTicket withTimestamps({DateTime? addedAt, DateTime? updatedAt}) =>
+      SimulationTicket(
         lottery: lottery,
-        addedAt: time,
+        addedAt: addedAt ?? this.addedAt,
+        updatedAt: updatedAt ?? this.updatedAt,
         primary: primary,
         secondary: secondary,
         happyEightCount: happyEightCount,
@@ -317,6 +321,7 @@ class SimulationTicket {
   Map<String, dynamic> toMap() => {
         'lottery': lottery.name,
         'addedAt': addedAt.toIso8601String(),
+        if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
         'primary': primary,
         'secondary': secondary,
         'happyEightCount': happyEightCount,
@@ -330,6 +335,9 @@ class SimulationTicket {
         lottery: SimulationLottery.values.byName(map['lottery'] as String),
         addedAt: map['addedAt'] is String
             ? DateTime.tryParse(map['addedAt'] as String)
+            : null,
+        updatedAt: map['updatedAt'] is String
+            ? DateTime.tryParse(map['updatedAt'] as String)
             : null,
         primary: List<int>.from(map['primary'] as List),
         secondary: List<int>.from(map['secondary'] as List),

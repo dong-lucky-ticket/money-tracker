@@ -225,6 +225,13 @@ class _AnnouncementBody extends StatelessWidget {
             ),
           ),
         ],
+        if (draw.salesAmount != null || draw.poolAmount != null) ...[
+          const SizedBox(height: 16),
+          SalesAndPoolSection(
+            salesAmount: draw.salesAmount,
+            poolAmount: draw.poolAmount,
+          ),
+        ],
         if (draw.secondPrizeSpecialAwardAmount != null ||
             draw.sixthPrizeDoublingAwardBalance != null) ...[
           const SizedBox(height: 16),
@@ -247,13 +254,6 @@ class _AnnouncementBody extends StatelessWidget {
                   ),
               ],
             ),
-          ),
-        ],
-        if (draw.salesAmount != null || draw.poolAmount != null) ...[
-          const SizedBox(height: 16),
-          SalesAndPoolSection(
-            salesAmount: draw.salesAmount,
-            poolAmount: draw.poolAmount,
           ),
         ],
         const SizedBox(height: 16),

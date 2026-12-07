@@ -31,7 +31,7 @@ class SettingsProfileCard extends StatelessWidget {
                 width: 64,
                 height: 64,
                 child: CircleAvatar(
-                  backgroundImage: AssetImage('assets/profile_avatar_dog.png'),
+                  backgroundImage: AssetImage('assets/profile_avatar.png'),
                 ),
               ),
             ),
@@ -87,7 +87,7 @@ class _AvatarPreviewScreen extends StatelessWidget {
                 maxScale: 4,
                 child: SizedBox.expand(
                   child: Image.asset(
-                    'assets/profile_avatar_dog.png',
+                    'assets/profile_avatar.png',
                     fit: BoxFit.contain,
                   ),
                 ),

@@ -5,19 +5,10 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/lottery_simulation.dart';
-import '../models/double_color_ball_draw.dart';
-import '../models/happy_eight_draw.dart';
-import '../models/qilecai_draw.dart';
-import '../models/seven_star_draw.dart';
-import '../models/super_lotto_draw.dart';
-import '../services/double_color_ball_repository.dart';
-import '../services/happy_eight_repository.dart';
-import '../services/qilecai_repository.dart';
+import '../services/lottery_number_history_service.dart';
 import '../services/lottery_simulation_repository.dart';
-import '../services/seven_star_repository.dart';
-import '../services/seven_digits_repository.dart';
-import '../services/super_lotto_repository.dart';
 import '../theme/app_colors.dart';
+import '../utils/lottery_number_selector.dart';
 import '../widgets/lottery/simulation_ticket_numbers.dart';
 import 'betting_simulation_records_screen.dart';
 import 'lottery_rules_screen.dart';
@@ -83,8 +74,11 @@ class BettingSimulatorScreen extends StatefulWidget {
 
 class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   static const _blue = Color(0xFF1D67D4);
+  static const _analysisPeriods = LotteryNumberSelector.defaultAnalysisPeriods;
   final _random = Random();
   final _repository = LotterySimulationRepository();
+  final _historyService = LotteryNumberHistoryService();
+  static const _numberSelector = LotteryNumberSelector();
   final _drafts = {
     for (final kind in SimulationLottery.values) kind: _SimulationDraft()
   };
@@ -94,6 +88,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   late SimulationLottery _kind;
   bool _saving = false;
   List<_RecentDraw> _recentDraws = const [];
+  final Map<SimulationLottery, Future<List<LotteryDrawSample>>>
+      _selectionHistoryRequests = {};
   bool _recentDrawsLoading = true;
   bool _recentDrawsExpanded = false;
 
@@ -547,33 +543,18 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
 
   Future<void> _loadRecentDraws(SimulationLottery kind) async {
     try {
-      late final List<_RecentDraw> draws;
-      switch (kind) {
-        case SimulationLottery.superLotto:
-          draws = (await SuperLottoRepository().loadRecent(limit: 10))
-              .map((draw) => _mapSuperLottoDraw(draw))
-              .toList();
-        case SimulationLottery.doubleColorBall:
-          draws = (await DoubleColorBallRepository().loadRecent(limit: 10))
-              .map((draw) => _mapDoubleColorBallDraw(draw))
-              .toList();
-        case SimulationLottery.sevenStar:
-          draws = (await SevenStarRepository().loadRecent(limit: 10))
-              .map((draw) => _mapSevenStarDraw(draw))
-              .toList();
-        case SimulationLottery.happyEight:
-          draws = (await HappyEightRepository().loadRecent(limit: 10))
-              .map((draw) => _mapHappyEightDraw(draw))
-              .toList();
-        case SimulationLottery.qilecai:
-          draws = (await QilecaiRepository().loadRecent(limit: 10))
-              .map((draw) => _mapQilecaiDraw(draw))
-              .toList();
-        case SimulationLottery.sevenDigits:
-          draws = (await SevenDigitsRepository().loadRecent(limit: 10))
-              .map((draw) => _RecentDraw(draw.issue, draw.numbers))
-              .toList();
-      }
+      final samples = await _selectionHistory(kind);
+      final draws = samples.take(10).map((sample) {
+        final positional = kind == SimulationLottery.sevenStar ||
+            kind == SimulationLottery.sevenDigits;
+        String display(int number) =>
+            positional ? number.toString() : number.toString().padLeft(2, '0');
+        return _RecentDraw(
+          sample.issue,
+          sample.primary.map(display).toList(),
+          sample.secondary.map(display).toList(),
+        );
+      }).toList();
       if (!mounted || kind != _kind) return;
       setState(() {
         _recentDraws = draws;
@@ -588,20 +569,17 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
     }
   }
 
-  _RecentDraw _mapSuperLottoDraw(SuperLottoDraw draw) =>
-      _RecentDraw(draw.issue, draw.frontNumbers, draw.backNumbers);
-
-  _RecentDraw _mapDoubleColorBallDraw(DoubleColorBallDraw draw) =>
-      _RecentDraw(draw.issue, draw.redNumbers, [draw.blueNumber]);
-
-  _RecentDraw _mapSevenStarDraw(SevenStarDraw draw) => _RecentDraw(draw.issue,
-      draw.numbers.take(6).toList(), draw.numbers.skip(6).take(1).toList());
-
-  _RecentDraw _mapHappyEightDraw(HappyEightDraw draw) =>
-      _RecentDraw(draw.issue, draw.numbers);
-
-  _RecentDraw _mapQilecaiDraw(QilecaiDraw draw) =>
-      _RecentDraw(draw.issue, draw.redNumbers, [draw.blueNumber]);
+  Future<List<LotteryDrawSample>> _selectionHistory(SimulationLottery kind) =>
+      _selectionHistoryRequests.putIfAbsent(kind, () async {
+        try {
+          return await _historyService.loadRecent(
+            lottery: kind,
+            periods: _analysisPeriods,
+          );
+        } catch (_) {
+          return const <LotteryDrawSample>[];
+        }
+      });
 
   Widget _buildRecentDraws() {
     final visible = _recentDrawsExpanded
@@ -1114,11 +1092,11 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                               editingIndex >= 0 &&
                               editingIndex < _draft.tickets.length) {
                             final original = _draft.tickets[editingIndex];
-                            _draft.tickets[editingIndex] = _currentTicket
-                                .withTimestamps(
-                                  addedAt: original.addedAt,
-                                  updatedAt: DateTime.now(),
-                                );
+                            _draft.tickets[editingIndex] =
+                                _currentTicket.withTimestamps(
+                              addedAt: original.addedAt,
+                              updatedAt: DateTime.now(),
+                            );
                           } else {
                             _draft.tickets.add(_currentTicket);
                           }
@@ -1157,28 +1135,39 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                 fontWeight: FontWeight.w700, fontSize: compact ? 13 : null)),
       );
 
-  void _randomSelection() {
-    final ticket = _randomTicket();
+  Future<void> _randomSelection() async {
+    final kind = _kind;
+    final history = await _selectionHistory(kind);
+    if (!mounted || kind != _kind) return;
+    final ticket = _randomTicket(
+      kind,
+      history,
+      happyEightCount: _drafts[kind]!.happyEightCount,
+      primaryDanTuo: kind == SimulationLottery.doubleColorBall
+          ? _drafts[kind]!.danTuoMode != _DanTuoMode.none
+          : kind == SimulationLottery.superLotto && _frontDanTuo,
+      secondaryDanTuo: kind == SimulationLottery.superLotto && _backDanTuo,
+    );
     setState(() => _restoreSelection(ticket));
     _scrollController.jumpTo(0);
   }
 
-  SimulationTicket _randomTicket() {
-    if (_kind == SimulationLottery.doubleColorBall && _frontDanTuo) {
-      return SimulationTicket.danTuoRandom(_kind, _random, front: true);
-    }
-    if (_kind == SimulationLottery.superLotto &&
-        (_frontDanTuo || _backDanTuo)) {
-      return SimulationTicket.danTuoRandom(
-        _kind,
-        _random,
-        front: _frontDanTuo,
-        back: _backDanTuo,
+  SimulationTicket _randomTicket(
+    SimulationLottery kind,
+    List<LotteryDrawSample> history, {
+    required int happyEightCount,
+    required bool primaryDanTuo,
+    required bool secondaryDanTuo,
+  }) =>
+      _numberSelector.generateTicket(
+        lottery: kind,
+        history: history,
+        random: _random,
+        happyEightCount: happyEightCount,
+        analysisPeriods: _analysisPeriods,
+        primaryDanTuo: primaryDanTuo,
+        secondaryDanTuo: secondaryDanTuo,
       );
-    }
-    return SimulationTicket.random(_kind, _random,
-        happyEightCount: _draft.happyEightCount);
-  }
 
   void _restoreSelection(SimulationTicket ticket) {
     _draft.clearSelection();
@@ -1280,10 +1269,40 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                               ? null
                               : () async {
                                   final kind = _kind;
+                                  final history = await _selectionHistory(kind);
+                                  if (!mounted ||
+                                      !sheetContext.mounted ||
+                                      kind != _kind) return;
+                                  final frontDanTuo = kind ==
+                                          SimulationLottery.doubleColorBall
+                                      ? _drafts[kind]!.danTuoMode !=
+                                          _DanTuoMode.none
+                                      : kind == SimulationLottery.superLotto &&
+                                          (_drafts[kind]!.danTuoMode ==
+                                                  _DanTuoMode.front ||
+                                              _drafts[kind]!.danTuoMode ==
+                                                  _DanTuoMode.both);
+                                  final backDanTuo =
+                                      kind == SimulationLottery.superLotto &&
+                                          (_drafts[kind]!.danTuoMode ==
+                                                  _DanTuoMode.back ||
+                                              _drafts[kind]!.danTuoMode ==
+                                                  _DanTuoMode.both);
+                                  final tickets =
+                                      List<SimulationTicket>.generate(
+                                    count,
+                                    (_) => _randomTicket(
+                                      kind,
+                                      history,
+                                      happyEightCount:
+                                          _drafts[kind]!.happyEightCount,
+                                      primaryDanTuo: frontDanTuo,
+                                      secondaryDanTuo: backDanTuo,
+                                    ),
+                                  );
                                   update(() {
                                     _changedDrafts.add(kind);
-                                    _draft.tickets.addAll(List.generate(
-                                        count, (_) => _randomTicket()));
+                                    _drafts[kind]!.tickets.addAll(tickets);
                                   });
                                   await _persistDraftTickets(kind);
                                 },
@@ -1486,9 +1505,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                 left: 0,
                                 child: IgnorePointer(
                                   child: Text(
-                                    DateFormat('yyyy-MM-dd HH:mm')
-                                        .format((ticket.updatedAt ??
-                                                ticket.addedAt)
+                                    DateFormat('yyyy-MM-dd HH:mm').format(
+                                        (ticket.updatedAt ?? ticket.addedAt)
                                             .toLocal()),
                                     style: const TextStyle(
                                       color: AppColors.textTertiary,

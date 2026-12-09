@@ -362,7 +362,7 @@ class SevenDigitsAnnouncementScreen extends StatefulWidget {
 
 class _SevenDigitsAnnouncementScreenState
     extends State<SevenDigitsAnnouncementScreen> {
-  static const _switchThreshold = 120.0;
+  static const _switchThreshold = 80.0;
   late int _index;
   late SevenDigitsDraw _draw;
   late final PageController _pageController;

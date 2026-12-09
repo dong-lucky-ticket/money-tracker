@@ -27,7 +27,7 @@ class DoubleColorBallAnnouncementScreen extends StatefulWidget {
 
 class _DoubleColorBallAnnouncementScreenState
     extends State<DoubleColorBallAnnouncementScreen> {
-  static const _switchThreshold = 120.0;
+  static const _switchThreshold = 80.0;
   late final List<DoubleColorBallDraw> _draws;
   late final PageController _pageController;
   late int _currentIndex;
@@ -333,11 +333,11 @@ class _PromotionAmountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: const TextStyle(color: AppColors.textSecondary)),
-        const SizedBox(height: 4),
+        
         Text(
           '$amount元',
           textAlign: TextAlign.end,

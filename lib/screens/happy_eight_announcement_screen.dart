@@ -27,7 +27,7 @@ class HappyEightAnnouncementScreen extends StatefulWidget {
 
 class _HappyEightAnnouncementScreenState
     extends State<HappyEightAnnouncementScreen> {
-  static const _switchThreshold = 120.0;
+  static const _switchThreshold = 80.0;
   late final List<HappyEightDraw> _draws;
   late final PageController _pageController;
   late int _currentIndex;

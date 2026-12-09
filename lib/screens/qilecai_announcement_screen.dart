@@ -26,7 +26,7 @@ class QilecaiAnnouncementScreen extends StatefulWidget {
 }
 
 class _QilecaiAnnouncementScreenState extends State<QilecaiAnnouncementScreen> {
-  static const _switchThreshold = 120.0;
+  static const _switchThreshold = 80.0;
   late final List<QilecaiDraw> _draws;
   late final PageController _pageController;
   late int _currentIndex;

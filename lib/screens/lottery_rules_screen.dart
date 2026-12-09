@@ -91,6 +91,15 @@ class LotteryRulesScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               _RuleSection(
+                title: '开奖时间',
+                child: _DrawTimeInfo(
+                  drawDays: drawSchedule.drawDays,
+                  drawTime: drawSchedule.drawTime,
+                  salesStopTime: drawSchedule.salesStopTime,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _RuleSection(
                 title: '玩法说明',
                 child: _isHappyEight
                     ? const _HappyEightNotes()
@@ -103,15 +112,6 @@ class LotteryRulesScreen extends StatelessWidget {
                                 : _isSporttery
                                     ? const _SportteryNotes()
                                     : const _DoubleColorBallNotes(),
-              ),
-              const SizedBox(height: 16),
-              _RuleSection(
-                title: '开奖时间',
-                child: _DrawTimeInfo(
-                  drawDays: drawSchedule.drawDays,
-                  drawTime: drawSchedule.drawTime,
-                  salesStopTime: drawSchedule.salesStopTime,
-                ),
               ),
               const SizedBox(height: 16),
               _RuleSection(
@@ -647,7 +647,7 @@ class _HappyEightNotes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text(
-      '快乐8从1至80共80个号码中任选1至10个号码进行投注，每注2元，开奖时摇出20个号码。根据所选号码与开奖号码相同的个数，按上表对应玩法中奖。快乐8设浮动奖池和固定奖池两个独立资金池：浮动奖池用于选九中九、选十中十，奖金按奖池资金和中奖注数分配；固定奖池用于选一至选八，按预设单注奖金兑付。快乐8每天销售一期，具体销售和开奖安排以中国福利彩票发行管理中心公告为准。',
+      '快乐8从1至80共80个号码中任选1至10个号码进行投注，每注2元，开奖时摇出20个号码。根据所选号码与开奖号码相同的个数，按上表对应玩法中奖。\n\n快乐8设浮动奖池和固定奖池两个独立资金池：浮动奖池用于选九中九、选十中十，奖金按奖池资金和中奖注数分配；固定奖池用于选一至选八，按预设单注奖金兑付。\n\n快乐8每天销售一期，具体销售和开奖安排以中国福利彩票发行管理中心公告为准。',
       style: TextStyle(color: AppColors.textSecondary, height: 1.65),
     );
   }
@@ -706,7 +706,7 @@ class _SevenStarNotes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text(
-      '每注由前区6位和后区1位特别号组成。前区每位从0-9中选择1个号码，后区特别号从0-14中选择1个号码，单注投注金额2元。所有中奖条件均要求对应位置号码相同；具体规则以中国体彩网相关公告为准。',
+      '每注由前区6位和后区1位特别号组成。前区每位从0-9中选择1个号码，后区特别号从0-14中选择1个号码，单注投注金额2元。\n\n所有中奖条件均要求对应位置号码相同；具体规则以中国体彩网相关公告为准。',
       style: TextStyle(color: AppColors.textSecondary, height: 1.65),
     );
   }
@@ -891,7 +891,7 @@ class _QilecaiNotes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text(
-      '七乐彩采用组合式玩法，从01-30共30个号码中选取7个号码为一注，每注2元。开奖时先摇出7个基本号码，再摇出1个特别号码。根据所选号码与基本号码、特别号码相符的个数确定中奖等级；一等奖、二等奖、三等奖为浮动奖，四至七等奖为固定奖。具体规则以中国福彩网相关公告为准。',
+      '七乐彩采用组合式玩法，从01-30共30个号码中选取7个号码为一注，每注2元。开奖时先摇出7个基本号码，再摇出1个特别号码。\n\n根据所选号码与基本号码、特别号码相符的个数确定中奖等级；一等奖、二等奖、三等奖为浮动奖，四至七等奖为固定奖。\n\n具体规则以中国福彩网相关公告为准。',
       style: TextStyle(color: AppColors.textSecondary, height: 1.65),
     );
   }

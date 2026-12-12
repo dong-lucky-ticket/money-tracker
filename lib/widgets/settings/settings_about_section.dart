@@ -14,7 +14,7 @@ class SettingsAboutSection extends StatelessWidget {
   static const String _aboutCopy =
       '记账助储，帮你把每一笔收支记清楚，也把每一个小目标存下来。';
 
-  void _showAboutSheet(BuildContext context, String version) {
+  void _showAboutSheet(BuildContext context, String version, String commitHash) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -106,6 +106,41 @@ class SettingsAboutSection extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () async {
+                      await Clipboard.setData(ClipboardData(text: commitHash));
+                      if (sheetContext.mounted) {
+                        AppToast.showSuccess(sheetContext, 'Git 提交 hash 已复制');
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.commit,
+                            size: 16,
+                            color: AppColors.textTertiary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              commitHash,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textTertiary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   Row(
                     children: [
@@ -161,10 +196,14 @@ class SettingsAboutSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return SettingsSectionCard(
       children: [
-        FutureBuilder<String>(
-          future: SettingsScreenController.appVersionFuture,
+        FutureBuilder<List<String>>(
+          future: Future.wait([
+            SettingsScreenController.appVersionFuture,
+            SettingsScreenController.gitCommitHashFuture,
+          ]),
           builder: (context, snapshot) {
-            final version = snapshot.data ?? '--';
+            final version = snapshot.data?[0] ?? '--';
+            final commitHash = snapshot.data?[1] ?? 'unknown';
             return SettingsItem(
               icon: MdiIcons.informationOutline,
               iconColor: Colors.grey,
@@ -187,7 +226,7 @@ class SettingsAboutSection extends StatelessWidget {
                   ),
                 ],
               ),
-              onTap: () => _showAboutSheet(context, version),
+              onTap: () => _showAboutSheet(context, version, commitHash),
             );
           },
         ),

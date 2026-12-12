@@ -920,11 +920,12 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
             ]),
         const SizedBox(height: 18),
         LayoutBuilder(builder: (context, constraints) {
-          final columns = (constraints.maxWidth / 49).floor().clamp(5, 12);
-          const spacing = 8.0;
+          // 一行固定 10 个号码，缩小球体与间距后自适应占满整行。
+          const columns = 10;
+          const spacing = 4.0;
           final size =
               (constraints.maxWidth - (columns - 1) * spacing) / columns;
-          return Wrap(spacing: spacing, runSpacing: 14, children: [
+          return Wrap(spacing: spacing, runSpacing: 10, children: [
             for (var number = 1; number <= max; number++)
               SizedBox(
                 key: ValueKey(keyPrefix == null
@@ -978,14 +979,16 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
         const SizedBox(height: 10),
         LayoutBuilder(builder: (context, constraints) {
           final digitCount = isSevenStar && position == 6 ? 15 : 10;
-          const columns = 5;
-          final size = (constraints.maxWidth - (columns - 1) * 10) / columns;
-          return Wrap(spacing: 10, runSpacing: 10, children: [
+          // 每位 0–9 数字一行 10 个，球体保持正方形不变形。
+          const columns = 10;
+          const spacing = 6.0;
+          final size = (constraints.maxWidth - (columns - 1) * spacing) / columns;
+          return Wrap(spacing: spacing, runSpacing: 8, children: [
             for (var digit = 0; digit < digitCount; digit++)
               SizedBox(
                   key: ValueKey('digit-picker-$position-$digit'),
                   width: size,
-                  height: min(size, 44),
+                  height: size,
                   child: _ball(
                     label: '$digit',
                     selected: _draft.digits[position] == digit,
@@ -1031,11 +1034,16 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
           onTap: enabled ? onTap : null,
           customBorder: const CircleBorder(),
           child: Center(
+              child: Padding(
+            padding: const EdgeInsets.all(3),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(label,
                   style: TextStyle(
                       color: textColor,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500))),
+                      fontSize: 16)),
+            ),
+          )),
         ),
       ),
     );

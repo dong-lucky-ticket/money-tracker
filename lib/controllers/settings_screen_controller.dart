@@ -24,7 +24,9 @@ import '../widgets/settings/settings_recycle_bin_sheet.dart';
 
 class SettingsScreenController {
   static const String _exportFilePrefix = '记账助手_';
+  static const MethodChannel _buildInfoChannel = MethodChannel('app/build_info');
   static final Future<String> appVersionFuture = _loadAppVersion();
+  static final Future<String> gitCommitHashFuture = _loadGitCommitHash();
 
   static Future<String> _loadAppVersion() async {
     final packageInfo = await PackageInfo.fromPlatform();
@@ -32,6 +34,17 @@ class SettingsScreenController {
       return '--';
     }
     return 'v${packageInfo.version}';
+  }
+
+  static Future<String> _loadGitCommitHash() async {
+    try {
+      return await _buildInfoChannel.invokeMethod<String>('gitCommitHash') ??
+          'unknown';
+    } on PlatformException {
+      return 'unknown';
+    } on MissingPluginException {
+      return 'unknown';
+    }
   }
 
   Future<void> showBackupAndRestoreSheet(

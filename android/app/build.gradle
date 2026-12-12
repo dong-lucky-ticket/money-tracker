@@ -22,6 +22,18 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+def gitCommitHash = 'unknown'
+try {
+    def gitOutput = new ByteArrayOutputStream()
+    exec {
+        commandLine 'git', '-C', rootProject.projectDir.parentFile.absolutePath, 'rev-parse', 'HEAD'
+        standardOutput = gitOutput
+    }
+    gitCommitHash = gitOutput.toString('UTF-8').trim()
+} catch (Exception ignored) {
+    logger.warn('Unable to read the Git commit hash for this build')
+}
+
 def keystoreProperties = new Properties()
 def keystorePropertiesFile = rootProject.file('key.properties')
 if (keystorePropertiesFile.exists()) {
@@ -41,6 +53,10 @@ android {
     namespace "com.example.jizhangzhuchu"
     compileSdkVersion 34
     ndkVersion flutter.ndkVersion
+
+    buildFeatures {
+        buildConfig true
+    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
@@ -64,6 +80,7 @@ android {
         targetSdkVersion 34
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
+        buildConfigField 'String', 'GIT_COMMIT_HASH', "\"${gitCommitHash}\""
     }
 
     signingConfigs {

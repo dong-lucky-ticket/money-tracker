@@ -1241,20 +1241,26 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                     child: Text('${_kind.shortLabel}明细',
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, fontSize: 18))),
-                TextButton(
-                  onPressed: _saving || _draft.tickets.isEmpty
-                      ? null
-                      : () async {
-                          final kind = _kind;
-                          update(() {
-                            _changedDrafts.add(kind);
-                            _draft.tickets.clear();
-                            _draft.clearSelection();
-                          });
-                          await _persistDraftTickets(kind);
-                        },
-                  child: const Text('清空全部'),
-                ),
+                 TextButton(
+                     onPressed: _saving || _draft.tickets.isEmpty
+                         ? null
+                         : () async {
+                             update(() => _saving = true);
+                             final saved = await _saveRecord();
+                             if (!mounted) return;
+                             setState(() => _saving = false);
+                             if (!sheetContext.mounted) return;
+                             if (saved) {
+                               Navigator.pop(sheetContext);
+                             } else {
+                               updateSheet(() {});
+                             }
+                           },
+                     style: TextButton.styleFrom(
+                         fixedSize: const Size.fromHeight(48),
+                         tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                     child: Text(_saving ? '保存中…' : '保存记录'),
+                   ),
                 IconButton(
                     tooltip: '关闭明细',
                     onPressed:
@@ -1327,15 +1333,44 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                     ),
                   Center(
                     child: TextButton(
-                      onPressed: _saving
+                      onPressed: _saving || _draft.tickets.isEmpty
                           ? null
-                          : () {
-                              if (_draft.editingTicketIndex != null) {
-                                setState(_draft.clearSelection);
-                                updateSheet(() {});
+                          : () async {
+                              final confirmed = await showDialog<bool>(
+                                context: sheetContext,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: const Text('清空全部号码'),
+                                  content: Text(
+                                      '将清空全部 ${_draft.tickets.length} 注号码（共 ${_draft.lines} 注），清空后无法恢复。'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(dialogContext).pop(false),
+                                      child: const Text('取消'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(dialogContext).pop(true),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: Colors.red,
+                                      ),
+                                      child: const Text('清空'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirmed != true ||
+                                  !mounted ||
+                                  !sheetContext.mounted) {
+                                return;
                               }
-                              Navigator.pop(sheetContext);
-                              _scrollController.jumpTo(0);
+                              final kind = _kind;
+                              update(() {
+                                _changedDrafts.add(kind);
+                                _draft.tickets.clear();
+                                _draft.clearSelection();
+                              });
+                              await _persistDraftTickets(kind);
                             },
                       style: TextButton.styleFrom(
                         fixedSize: const Size.fromHeight(32),
@@ -1344,7 +1379,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                         visualDensity: VisualDensity.compact,
                         textStyle: const TextStyle(fontSize: 14),
                       ),
-                      child: const Text('+继续选号'),
+                      child: const Text('清空全部'),
                     ),
                   ),
                 ],
@@ -1625,20 +1660,16 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                       ),
                     ),
                     _yellowButton(
-                        _saving ? '保存中…' : '保存记录',
-                        _saving || _draft.tickets.isEmpty
+                        '继续选号',
+                        _saving
                             ? null
-                            : () async {
-                                update(() => _saving = true);
-                                final saved = await _saveRecord();
-                                if (!mounted) return;
-                                setState(() => _saving = false);
-                                if (!sheetContext.mounted) return;
-                                if (saved) {
-                                  Navigator.pop(sheetContext);
-                                } else {
+                            : () {
+                                if (_draft.editingTicketIndex != null) {
+                                  setState(_draft.clearSelection);
                                   updateSheet(() {});
                                 }
+                                Navigator.pop(sheetContext);
+                                _scrollController.jumpTo(0);
                               }),
                   ]),
                 ]),
@@ -1693,3 +1724,4 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 }
+

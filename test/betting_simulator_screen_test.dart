@@ -82,7 +82,7 @@ void main() {
           .last;
       await tester.drag(actionsWithNewSelection, const Offset(-400, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('+继续选号'));
+      await tester.tap(find.text('继续选号'));
       await tester.pumpAndSettle();
       expect(find.text('已选 1注，共2元', findRichText: true), findsOneWidget);
       await tester.tap(find.text('选好了'));
@@ -90,7 +90,7 @@ void main() {
       expect(find.text('双色球明细'), findsOneWidget);
       final confirmButton = find.ancestor(
         of: find.text('保存记录'),
-        matching: find.byType(FilledButton),
+        matching: find.byType(TextButton),
       );
       expect(tester.getSize(confirmButton).height, 48);
       for (final label in ['+机选1注', '+机选5注', '+机选10注']) {
@@ -109,10 +109,10 @@ void main() {
       await tester.drag(actionButtons, const Offset(-400, 0));
       await tester.pumpAndSettle();
       final continueButton = find.ancestor(
-        of: find.text('+继续选号'),
-        matching: find.byType(TextButton),
+        of: find.text('继续选号'),
+        matching: find.byType(FilledButton),
       );
-      expect(tester.getSize(continueButton).height, 32);
+      expect(tester.getSize(continueButton).height, 48);
       await tester.drag(actionButtons, const Offset(400, 0));
       await tester.pumpAndSettle();
 
@@ -149,7 +149,7 @@ void main() {
           .last;
       await tester.drag(actionsAfterEdit, const Offset(-400, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('+继续选号'));
+      await tester.tap(find.text('继续选号'));
       await tester.pumpAndSettle();
       expect(find.text('已选 0注，共0元', findRichText: true), findsOneWidget);
 

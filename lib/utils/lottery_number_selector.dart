@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:math';
 
 import '../models/lottery_simulation.dart';
@@ -31,6 +32,129 @@ class LotteryNumberSelector {
 
   const LotteryNumberSelector();
 
+  Future<List<SimulationTicket>> generateTicketsInBackground({
+    required SimulationLottery lottery,
+    required List<LotteryDrawSample> history,
+    required int randomSeed,
+    int count = 1,
+    int happyEightCount = 10,
+    int analysisPeriods = defaultAnalysisPeriods,
+    int omissionPeriods = defaultOmissionPeriods,
+    int trendPeriods = defaultTrendPeriods,
+    int candidateCount = defaultCandidateCount,
+    int shortlistSize = defaultShortlistSize,
+    int excludedSpanCount = defaultExcludedSpanCount,
+    bool primaryDanTuo = false,
+    bool secondaryDanTuo = false,
+  }) {
+    final request = _TicketGenerationRequest(
+      lottery: lottery,
+      history: history,
+      randomSeed: randomSeed,
+      count: count,
+      happyEightCount: happyEightCount,
+      analysisPeriods: analysisPeriods,
+      omissionPeriods: omissionPeriods,
+      trendPeriods: trendPeriods,
+      candidateCount: candidateCount,
+      shortlistSize: shortlistSize,
+      excludedSpanCount: excludedSpanCount,
+      primaryDanTuo: primaryDanTuo,
+      secondaryDanTuo: secondaryDanTuo,
+    );
+    return Isolate.run(() => _generateTicketsInIsolate(request));
+  }
+
+  static List<SimulationTicket> _generateTicketsInIsolate(
+    _TicketGenerationRequest request,
+  ) =>
+      const LotteryNumberSelector().generateTickets(
+        lottery: request.lottery,
+        history: request.history,
+        random: Random(request.randomSeed),
+        count: request.count,
+        happyEightCount: request.happyEightCount,
+        analysisPeriods: request.analysisPeriods,
+        omissionPeriods: request.omissionPeriods,
+        trendPeriods: request.trendPeriods,
+        candidateCount: request.candidateCount,
+        shortlistSize: request.shortlistSize,
+        excludedSpanCount: request.excludedSpanCount,
+        primaryDanTuo: request.primaryDanTuo,
+        secondaryDanTuo: request.secondaryDanTuo,
+      );
+
+  List<SimulationTicket> generateTickets({
+    required SimulationLottery lottery,
+    required List<LotteryDrawSample> history,
+    required Random random,
+    int count = 1,
+    int happyEightCount = 10,
+    int analysisPeriods = defaultAnalysisPeriods,
+    int omissionPeriods = defaultOmissionPeriods,
+    int trendPeriods = defaultTrendPeriods,
+    int candidateCount = defaultCandidateCount,
+    int shortlistSize = defaultShortlistSize,
+    int excludedSpanCount = defaultExcludedSpanCount,
+    bool primaryDanTuo = false,
+    bool secondaryDanTuo = false,
+  }) {
+    if (count < 0) throw ArgumentError.value(count, 'count');
+    if (count == 0) return const [];
+    if (analysisPeriods <= 0 || omissionPeriods <= 0 || trendPeriods <= 0) {
+      throw ArgumentError(
+          'Analysis, omission, and trend periods must be positive.');
+    }
+    if (candidateCount <= 0 || shortlistSize <= 0) {
+      throw ArgumentError('Candidate and shortlist counts must be positive.');
+    }
+    if (lottery == SimulationLottery.happyEight &&
+        (happyEightCount < 1 || happyEightCount > 10)) {
+      throw ArgumentError.value(happyEightCount, 'happyEightCount');
+    }
+    if (secondaryDanTuo && lottery != SimulationLottery.superLotto) {
+      throw ArgumentError(
+          'Secondary dan-tuo is only supported by Super Lotto.');
+    }
+
+    final recentHistory = history.take(analysisPeriods).toList();
+    if (recentHistory.isEmpty) {
+      return List.generate(count, (_) {
+        if ((primaryDanTuo || secondaryDanTuo) &&
+            (lottery == SimulationLottery.superLotto ||
+                lottery == SimulationLottery.doubleColorBall)) {
+          return SimulationTicket.danTuoRandom(
+            lottery,
+            random,
+            front: primaryDanTuo,
+            back: secondaryDanTuo,
+          );
+        }
+        return SimulationTicket.random(lottery, random,
+            happyEightCount: happyEightCount);
+      });
+    }
+
+    final cache = _SelectionCache();
+    return List.generate(
+      count,
+      (_) => _generateTicket(
+        lottery: lottery,
+        history: recentHistory,
+        random: random,
+        happyEightCount: happyEightCount,
+        candidateCount: candidateCount,
+        shortlistSize: shortlistSize,
+        excludedSpanCount: excludedSpanCount,
+        omissionPeriods: omissionPeriods,
+        trendPeriods: trendPeriods,
+        primaryDanTuo: primaryDanTuo,
+        secondaryDanTuo: secondaryDanTuo,
+        cache: cache,
+      ),
+    );
+  }
+
   SimulationTicket generateTicket({
     required SimulationLottery lottery,
     required List<LotteryDrawSample> history,
@@ -44,32 +168,44 @@ class LotteryNumberSelector {
     int excludedSpanCount = defaultExcludedSpanCount,
     bool primaryDanTuo = false,
     bool secondaryDanTuo = false,
+  }) =>
+      generateTickets(
+        lottery: lottery,
+        history: history,
+        random: random,
+        count: 1,
+        happyEightCount: happyEightCount,
+        analysisPeriods: analysisPeriods,
+        omissionPeriods: omissionPeriods,
+        trendPeriods: trendPeriods,
+        candidateCount: candidateCount,
+        shortlistSize: shortlistSize,
+        excludedSpanCount: excludedSpanCount,
+        primaryDanTuo: primaryDanTuo,
+        secondaryDanTuo: secondaryDanTuo,
+      ).single;
+
+  SimulationTicket _generateTicket({
+    required SimulationLottery lottery,
+    required List<LotteryDrawSample> history,
+    required Random random,
+    required int happyEightCount,
+    required int candidateCount,
+    required int shortlistSize,
+    required int excludedSpanCount,
+    required int omissionPeriods,
+    required int trendPeriods,
+    required bool primaryDanTuo,
+    required bool secondaryDanTuo,
+    required _SelectionCache cache,
   }) {
-    if (analysisPeriods <= 0 || omissionPeriods <= 0 || trendPeriods <= 0) {
-      throw ArgumentError(
-          'Analysis, omission, and trend periods must be positive.');
-    }
-    if (candidateCount <= 0 || shortlistSize <= 0) {
-      throw ArgumentError('Candidate and shortlist counts must be positive.');
-    }
-    if (lottery == SimulationLottery.happyEight &&
-        (happyEightCount < 1 || happyEightCount > 10)) {
-      throw ArgumentError.value(happyEightCount, 'happyEightCount');
-    }
-
-    final recentHistory = history.take(analysisPeriods).toList();
-    if (recentHistory.isEmpty) {
-      return SimulationTicket.random(lottery, random,
-          happyEightCount: happyEightCount);
-    }
-
     final positional = _isPositionalLottery(lottery);
     final primaryCount =
         _primaryPickCount(lottery, happyEightCount) + (primaryDanTuo ? 1 : 0);
     final secondaryCount = lottery.secondaryCount + (secondaryDanTuo ? 1 : 0);
     final primary = _selectGroup(
       lottery: lottery,
-      history: recentHistory,
+      history: history,
       random: random,
       secondary: false,
       pickCount: primaryCount,
@@ -79,12 +215,13 @@ class LotteryNumberSelector {
       excludedSpanCount: excludedSpanCount,
       omissionPeriods: omissionPeriods,
       trendPeriods: trendPeriods,
+      cache: cache,
     );
     final secondary = lottery == SimulationLottery.sevenDigits
         ? const <int>[]
         : _selectGroup(
             lottery: lottery,
-            history: recentHistory,
+            history: history,
             random: random,
             secondary: true,
             pickCount: secondaryCount,
@@ -94,6 +231,7 @@ class LotteryNumberSelector {
             excludedSpanCount: excludedSpanCount,
             omissionPeriods: omissionPeriods,
             trendPeriods: trendPeriods,
+            cache: cache,
           );
 
     final primaryDan = <int>[];
@@ -111,10 +249,6 @@ class LotteryNumberSelector {
       regularPrimary = const [];
     }
     if (secondaryDanTuo) {
-      if (lottery != SimulationLottery.superLotto) {
-        throw ArgumentError(
-            'Secondary dan-tuo is only supported by Super Lotto.');
-      }
       final shuffled = List<int>.of(secondary)..shuffle(random);
       secondaryDan.add(shuffled.first);
       secondaryTuo.addAll(shuffled.skip(1));
@@ -147,6 +281,7 @@ class LotteryNumberSelector {
     required int excludedSpanCount,
     required int omissionPeriods,
     required int trendPeriods,
+    required _SelectionCache cache,
   }) {
     final maxNumber = _groupMax(lottery, secondary);
     final minNumber = positional ? 0 : 1;
@@ -180,6 +315,7 @@ class LotteryNumberSelector {
                 excludedSpanCount: excludedSpanCount,
                 omissionPeriods: omissionPeriods,
                 trendPeriods: trendPeriods,
+                cache: cache,
               ),
             ))
         .toList()
@@ -199,17 +335,19 @@ class LotteryNumberSelector {
     required int excludedSpanCount,
     required int omissionPeriods,
     required int trendPeriods,
+    required _SelectionCache cache,
   }) {
     final legacyShape =
         _legacyShapeScore(numbers, lottery, secondary, positional);
     final interval = positional
-        ? _positionDifferenceScore(numbers, history, secondary)
+        ? _positionDifferenceScore(numbers, history, secondary, cache)
         : _intervalScore(
             numbers: numbers,
             lottery: lottery,
             history: history,
             secondary: secondary,
             excludedSpanCount: excludedSpanCount,
+            cache: cache,
           );
     final statistical = _multiFactorScore(
       numbers: numbers,
@@ -219,6 +357,7 @@ class LotteryNumberSelector {
       positional: positional,
       omissionPeriods: omissionPeriods,
       trendPeriods: trendPeriods,
+      cache: cache,
     );
 
     // Equal top-level blend retains a visible contribution from each source.
@@ -233,24 +372,34 @@ class LotteryNumberSelector {
     required bool positional,
     required int omissionPeriods,
     required int trendPeriods,
+    required _SelectionCache cache,
   }) {
-    final numberScore = numbers.indexed
-        .map((entry) => _numberScore(
-              number: entry.$2,
-              position: positional ? entry.$1 : null,
-              lottery: lottery,
-              history: history,
-              secondary: secondary,
-              omissionPeriods: omissionPeriods,
-              trendPeriods: trendPeriods,
-            ))
-        .toList();
+    final numberScore = numbers.indexed.map((entry) {
+      final position = positional ? entry.$1 : null;
+      final key =
+          '$secondary:${entry.$2}:$position:$omissionPeriods:$trendPeriods';
+      return cache.numberScores.putIfAbsent(
+        key,
+        () => _numberScore(
+          number: entry.$2,
+          position: position,
+          lottery: lottery,
+          history: history,
+          secondary: secondary,
+          omissionPeriods: omissionPeriods,
+          trendPeriods: trendPeriods,
+          cache: cache,
+        ),
+      );
+    }).toList();
     final frequency = _mean(numberScore.map((score) => score.frequency));
     final omission = _mean(numberScore.map((score) => score.omission));
     final trend = _mean(numberScore.map((score) => score.trend));
-    final sumFit = _sumFit(numbers, lottery, history, secondary, positional);
-    final zoneFit =
-        positional ? 0.5 : _zoneFit(numbers, lottery, history, secondary);
+    final sumFit =
+        _sumFit(numbers, lottery, history, secondary, positional, cache);
+    final zoneFit = positional
+        ? 0.5
+        : _zoneFit(numbers, lottery, history, secondary, cache);
 
     // Original article's multi-factor weights. Trend is decomposed into
     // recent-rate change, linear regression, and Markov transition signals.
@@ -269,6 +418,7 @@ class LotteryNumberSelector {
     required bool secondary,
     required int omissionPeriods,
     required int trendPeriods,
+    required _SelectionCache cache,
   }) {
     final population =
         _groupMax(lottery, secondary) + (_isPositionalLottery(lottery) ? 1 : 0);
@@ -278,7 +428,8 @@ class LotteryNumberSelector {
     var hits = 0;
     final omissionWindow = min(omissionPeriods, history.length);
     var omitted = omissionWindow;
-    final chronological = history.reversed.toList();
+    final chronological =
+        cache.chronologicalHistory ??= history.reversed.toList();
     final recentWindow = min(trendPeriods, history.length);
     var recentHits = 0;
     var transitionHits = 0;
@@ -388,17 +539,20 @@ class LotteryNumberSelector {
     List<LotteryDrawSample> history,
     bool secondary,
     bool positional,
+    _SelectionCache cache,
   ) {
-    final observedSums = history
-        .map(
-            (draw) => _valuesFor(draw, secondary).fold<int>(0, (a, b) => a + b))
-        .toList();
-    if (observedSums.length < 2) return .5;
-    final historicalMean = _mean(observedSums.map((value) => value.toDouble()));
-    final variance = _mean(
-      observedSums
-          .map((value) => (value - historicalMean) * (value - historicalMean)),
-    );
+    final historicalSums = cache.sumStats.putIfAbsent(secondary, () {
+      final sums = history
+          .map((draw) =>
+              _valuesFor(draw, secondary).fold<int>(0, (a, b) => a + b))
+          .toList();
+      if (sums.length < 2) return const _HistoricalSumStats(0, 0, 0);
+      final mean = _mean(sums);
+      final variance =
+          _mean(sums.map((value) => (value - mean) * (value - mean)));
+      return _HistoricalSumStats(sums.length, mean, variance);
+    });
+    if (historicalSums.count < 2) return .5;
     final drawCount = _drawPickCount(lottery, secondary);
     final ticketCount = numbers.length;
     final maxValue = _groupMax(lottery, secondary);
@@ -408,7 +562,7 @@ class LotteryNumberSelector {
     final theoreticalDrawMean = drawCount * averageNumber;
     final scale = ticketCount / max(1, drawCount);
     final expectedMean = ticketCount * averageNumber +
-        (historicalMean - theoreticalDrawMean) * scale;
+        (historicalSums.mean - theoreticalDrawMean) * scale;
     final theoreticalVariance = positional
         ? ticketCount * populationVariance
         : ticketCount *
@@ -416,7 +570,7 @@ class LotteryNumberSelector {
             max(1, maxValue - 1) *
             populationVariance;
     final standardDeviation = max(
-      sqrt(max(0, variance)) * scale,
+      sqrt(max(0, historicalSums.variance)) * scale,
       sqrt(max(0, theoreticalVariance)),
     );
     if (standardDeviation == 0) return .5;
@@ -430,6 +584,7 @@ class LotteryNumberSelector {
     SimulationLottery lottery,
     List<LotteryDrawSample> history,
     bool secondary,
+    _SelectionCache cache,
   ) {
     const minimum = 1;
     final maximum = _groupMax(lottery, secondary);
@@ -440,14 +595,17 @@ class LotteryNumberSelector {
           zoneCount - 1, ((number - minimum) * zoneCount / maximum).floor());
       counts[zone]++;
     }
-    final historicalCounts = List<double>.filled(zoneCount, 0);
-    for (final draw in history) {
-      for (final number in _valuesFor(draw, secondary)) {
-        final zone = min(
-            zoneCount - 1, ((number - minimum) * zoneCount / maximum).floor());
-        historicalCounts[zone]++;
+    final historicalCounts = cache.zoneCounts.putIfAbsent(secondary, () {
+      final counts = List<double>.filled(zoneCount, 0);
+      for (final draw in history) {
+        for (final number in _valuesFor(draw, secondary)) {
+          final zone = min(zoneCount - 1,
+              ((number - minimum) * zoneCount / maximum).floor());
+          counts[zone]++;
+        }
       }
-    }
+      return counts;
+    });
     final historicalDrawCount = _drawPickCount(lottery, secondary);
     final expected = historicalCounts
         .map((count) =>
@@ -489,6 +647,7 @@ class LotteryNumberSelector {
     required List<LotteryDrawSample> history,
     required bool secondary,
     required int excludedSpanCount,
+    required _SelectionCache cache,
   }) {
     if (numbers.length < 2) return .5;
     final maxNumber = _groupMax(lottery, secondary);
@@ -500,30 +659,47 @@ class LotteryNumberSelector {
         .map((entry) => entry.value - sorted[entry.key - 1])
         .toList();
     final span = sorted.last - sorted.first;
-    final excludedSpans = _mostCommonSpans(
-      population: maxNumber,
-      pickCount: numbers.length,
-      excludedCount: excludedSpanCount,
+    final spanKey = '$maxNumber:${numbers.length}:$excludedSpanCount';
+    final excludedSpans = cache.excludedSpans.putIfAbsent(
+      spanKey,
+      () => _mostCommonSpans(
+        population: maxNumber,
+        pickCount: numbers.length,
+        excludedCount: excludedSpanCount,
+      ),
     );
     final spanScore = excludedSpans.contains(span) ? .15 : 1.0;
 
-    final intervalTarget = _historicalIntervalOccupancy(
-      history: history,
-      secondary: secondary,
-      candidateCount: numbers.length,
-      lottery: lottery,
+    final intervalKey = '$secondary:${numbers.length}';
+    final intervalTarget = cache.intervalTargets.putIfAbsent(
+      intervalKey,
+      () => _historicalIntervalOccupancy(
+        history: history,
+        secondary: secondary,
+        candidateCount: numbers.length,
+        lottery: lottery,
+      ),
     );
-    final latest = [..._valuesFor(history.first, secondary)]..sort();
-    final priorGaps = latest
-        .asMap()
-        .entries
-        .where((entry) => entry.key > 0)
-        .map((entry) => entry.value - latest[entry.key - 1])
-        .toList();
-    if (priorGaps.isEmpty) return spanScore;
-    final largestGapIndex = priorGaps.indexOf(priorGaps.reduce(max));
-    final rangeStart = latest[largestGapIndex - 0];
-    final rangeEnd = latest[largestGapIndex + 1];
+    final latestRange = cache.latestGapRanges.putIfAbsent(secondary, () {
+      final latest = [..._valuesFor(history.first, secondary)]..sort();
+      if (latest.length < 2) return null;
+      var largestGapIndex = 0;
+      var largestGap = latest[1] - latest[0];
+      for (var index = 2; index < latest.length; index++) {
+        final gap = latest[index] - latest[index - 1];
+        if (gap > largestGap) {
+          largestGap = gap;
+          largestGapIndex = index - 1;
+        }
+      }
+      return _LatestGapRange(
+        latest[largestGapIndex],
+        latest[largestGapIndex + 1],
+      );
+    });
+    if (latestRange == null) return spanScore;
+    final rangeStart = latestRange.start;
+    final rangeEnd = latestRange.end;
     final inRange =
         numbers.where((n) => n >= rangeStart && n <= rangeEnd).length;
     final gapWidth = rangeEnd - rangeStart + 1;
@@ -577,28 +753,36 @@ class LotteryNumberSelector {
   }
 
   double _positionDifferenceScore(
-      List<int> numbers, List<LotteryDrawSample> history, bool secondary) {
+    List<int> numbers,
+    List<LotteryDrawSample> history,
+    bool secondary,
+    _SelectionCache cache,
+  ) {
     if (numbers.length < 2 || history.length < 2) return .5;
-    final historical = <double>[];
-    for (final draw in history) {
-      final values = _valuesFor(draw, secondary);
-      for (var index = 1; index < values.length; index++) {
-        historical.add((values[index] - values[index - 1]).abs().toDouble());
+    final stats = cache.positionDifferenceStats.putIfAbsent(secondary, () {
+      final historical = <double>[];
+      for (final draw in history) {
+        final values = _valuesFor(draw, secondary);
+        for (var index = 1; index < values.length; index++) {
+          historical.add((values[index] - values[index - 1]).abs().toDouble());
+        }
       }
-    }
-    if (historical.isEmpty) return .5;
-    final target = _mean(historical);
+      if (historical.isEmpty) return const _PositionDifferenceStats(0, 0, 0);
+      final target = _mean(historical);
+      final deviation =
+          sqrt(_mean(historical.map((value) => pow(value - target, 2))));
+      return _PositionDifferenceStats(target, deviation, historical.length);
+    });
+    if (stats.sampleCount == 0) return .5;
     final candidateMean = _mean(numbers
         .asMap()
         .entries
         .where((entry) => entry.key > 0)
         .map((entry) =>
             (entry.value - numbers[entry.key - 1]).abs().toDouble()));
-    final deviation =
-        sqrt(_mean(historical.map((value) => pow(value - target, 2))));
-    return deviation == 0
-        ? (candidateMean == target ? 1 : 0)
-        : exp(-.5 * pow((candidateMean - target) / deviation, 2));
+    return stats.deviation == 0
+        ? (candidateMean == stats.target ? 1 : 0)
+        : exp(-.5 * pow((candidateMean - stats.target) / stats.deviation, 2));
   }
 
   Set<int> _mostCommonSpans({
@@ -674,6 +858,72 @@ class _NumberScore {
     required this.omission,
     required this.trend,
   });
+}
+
+class _TicketGenerationRequest {
+  final SimulationLottery lottery;
+  final List<LotteryDrawSample> history;
+  final int randomSeed;
+  final int count;
+  final int happyEightCount;
+  final int analysisPeriods;
+  final int omissionPeriods;
+  final int trendPeriods;
+  final int candidateCount;
+  final int shortlistSize;
+  final int excludedSpanCount;
+  final bool primaryDanTuo;
+  final bool secondaryDanTuo;
+
+  const _TicketGenerationRequest({
+    required this.lottery,
+    required this.history,
+    required this.randomSeed,
+    required this.count,
+    required this.happyEightCount,
+    required this.analysisPeriods,
+    required this.omissionPeriods,
+    required this.trendPeriods,
+    required this.candidateCount,
+    required this.shortlistSize,
+    required this.excludedSpanCount,
+    required this.primaryDanTuo,
+    required this.secondaryDanTuo,
+  });
+}
+
+class _SelectionCache {
+  final Map<String, _NumberScore> numberScores = {};
+  final Map<String, double?> intervalTargets = {};
+  final Map<String, Set<int>> excludedSpans = {};
+  final Map<bool, _HistoricalSumStats> sumStats = {};
+  final Map<bool, List<double>> zoneCounts = {};
+  final Map<bool, _LatestGapRange?> latestGapRanges = {};
+  final Map<bool, _PositionDifferenceStats> positionDifferenceStats = {};
+  List<LotteryDrawSample>? chronologicalHistory;
+}
+
+class _LatestGapRange {
+  final int start;
+  final int end;
+
+  const _LatestGapRange(this.start, this.end);
+}
+
+class _PositionDifferenceStats {
+  final double target;
+  final double deviation;
+  final int sampleCount;
+
+  const _PositionDifferenceStats(this.target, this.deviation, this.sampleCount);
+}
+
+class _HistoricalSumStats {
+  final int count;
+  final double mean;
+  final double variance;
+
+  const _HistoricalSumStats(this.count, this.mean, this.variance);
 }
 
 class _ScoredCandidate {

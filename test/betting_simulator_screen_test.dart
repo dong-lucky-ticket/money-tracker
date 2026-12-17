@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:expensetracker/models/lottery_simulation.dart';
 import 'package:expensetracker/screens/betting_simulator_screen.dart';
+import 'package:expensetracker/services/lottery_simulation_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -70,7 +71,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('机选'));
-      await tester.pump();
+      await _waitForGeneration(tester);
       expect(find.text('已选 1注，共2元', findRichText: true), findsOneWidget);
       await tester.tap(find.text('已选 (0)'));
       await tester.pumpAndSettle();
@@ -117,6 +118,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('+机选1注'));
+      await _waitForGeneration(tester);
       await tester.pumpAndSettle();
       expect(find.byTooltip('编辑号码'), findsNWidgets(2));
       expect(find.byTooltip('删除此项'), findsNWidgets(2));
@@ -156,6 +158,9 @@ void main() {
       await tester.tap(find.text('游戏规则'));
       await tester.pumpAndSettle();
       expect(find.text('福彩双色球中奖规则'), findsOneWidget);
+
+      await LotterySimulationRepository()
+          .saveDraftTickets(SimulationLottery.doubleColorBall, []);
     }
     expect(tester.takeException(), isNull);
   });
@@ -173,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('机选'));
-    await tester.pump();
+    await _waitForGeneration(tester);
     await tester.tap(find.text('选好了'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ticket-content-0')), findsOneWidget);
@@ -329,6 +334,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('机选'));
+    await _waitForGeneration(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('胆拖投注'), findsOneWidget);
@@ -499,4 +505,17 @@ void main() {
     expect(find.text('号码'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _waitForGeneration(WidgetTester tester) async {
+  await tester.pump();
+  for (var attempt = 0;
+      attempt < 100 && find.text('生成中…').evaluate().isNotEmpty;
+      attempt++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
+  expect(find.text('生成中…'), findsNothing);
 }

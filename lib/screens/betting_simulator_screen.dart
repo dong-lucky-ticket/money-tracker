@@ -87,6 +87,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   final Set<SimulationLottery> _changedDrafts = {};
   late SimulationLottery _kind;
   bool _saving = false;
+  bool _generating = false;
   List<_RecentDraw> _recentDraws = const [];
   final Map<SimulationLottery, Future<List<LotteryDrawSample>>>
       _selectionHistoryRequests = {};
@@ -401,9 +402,10 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: _randomSelection,
+                      onPressed:
+                          _saving || _generating ? null : _randomSelection,
                       icon: const Icon(Icons.shuffle, size: 17),
-                      label: const Text('机选'),
+                      label: Text(_generating ? '生成中…' : '机选'),
                       style: OutlinedButton.styleFrom(
                         backgroundColor: Colors.white,
                         side: const BorderSide(color: AppColors.border),
@@ -982,7 +984,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
           // 每位 0–9 数字一行 10 个，球体保持正方形不变形。
           const columns = 10;
           const spacing = 6.0;
-          final size = (constraints.maxWidth - (columns - 1) * spacing) / columns;
+          final size =
+              (constraints.maxWidth - (columns - 1) * spacing) / columns;
           return Wrap(spacing: spacing, runSpacing: 8, children: [
             for (var digit = 0; digit < digitCount; digit++)
               SizedBox(
@@ -1038,10 +1041,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
             padding: const EdgeInsets.all(3),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label,
-                  style: TextStyle(
-                      color: textColor,
-                      fontSize: 16)),
+              child:
+                  Text(label, style: TextStyle(color: textColor, fontSize: 16)),
             ),
           )),
         ),
@@ -1144,33 +1145,46 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
       );
 
   Future<void> _randomSelection() async {
+    if (_generating) return;
     final kind = _kind;
-    final history = await _selectionHistory(kind);
-    if (!mounted || kind != _kind) return;
-    final ticket = _randomTicket(
-      kind,
-      history,
-      happyEightCount: _drafts[kind]!.happyEightCount,
-      primaryDanTuo: kind == SimulationLottery.doubleColorBall
-          ? _drafts[kind]!.danTuoMode != _DanTuoMode.none
-          : kind == SimulationLottery.superLotto && _frontDanTuo,
-      secondaryDanTuo: kind == SimulationLottery.superLotto && _backDanTuo,
-    );
-    setState(() => _restoreSelection(ticket));
-    _scrollController.jumpTo(0);
+    setState(() => _generating = true);
+    try {
+      final history = await _selectionHistory(kind);
+      if (!mounted || kind != _kind) return;
+      final tickets = await _generateTicketsInBackground(
+        kind,
+        history,
+        count: 1,
+        happyEightCount: _drafts[kind]!.happyEightCount,
+        primaryDanTuo: kind == SimulationLottery.doubleColorBall
+            ? _drafts[kind]!.danTuoMode != _DanTuoMode.none
+            : kind == SimulationLottery.superLotto && _frontDanTuo,
+        secondaryDanTuo: kind == SimulationLottery.superLotto && _backDanTuo,
+      );
+      if (!mounted || kind != _kind) return;
+      setState(() {
+        _restoreSelection(tickets.single);
+        _generating = false;
+      });
+      _scrollController.jumpTo(0);
+    } finally {
+      if (mounted && _generating) setState(() => _generating = false);
+    }
   }
 
-  SimulationTicket _randomTicket(
+  Future<List<SimulationTicket>> _generateTicketsInBackground(
     SimulationLottery kind,
     List<LotteryDrawSample> history, {
+    required int count,
     required int happyEightCount,
     required bool primaryDanTuo,
     required bool secondaryDanTuo,
   }) =>
-      _numberSelector.generateTicket(
+      _numberSelector.generateTicketsInBackground(
         lottery: kind,
         history: history,
-        random: _random,
+        randomSeed: _random.nextInt(1 << 32),
+        count: count,
         happyEightCount: happyEightCount,
         analysisPeriods: _analysisPeriods,
         primaryDanTuo: primaryDanTuo,
@@ -1241,26 +1255,27 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                     child: Text('${_kind.shortLabel}明细',
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, fontSize: 18))),
-                 TextButton(
-                     onPressed: _saving || _draft.tickets.isEmpty
-                         ? null
-                         : () async {
-                             update(() => _saving = true);
-                             final saved = await _saveRecord();
-                             if (!mounted) return;
-                             setState(() => _saving = false);
-                             if (!sheetContext.mounted) return;
-                             if (saved) {
-                               Navigator.pop(sheetContext);
-                             } else {
-                               updateSheet(() {});
-                             }
-                           },
-                     style: TextButton.styleFrom(
-                         fixedSize: const Size.fromHeight(48),
-                         tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                     child: Text(_saving ? '保存中…' : '保存记录'),
-                   ),
+                TextButton(
+                  onPressed:
+                      _saving || _generating || _draft.tickets.isEmpty
+                      ? null
+                      : () async {
+                          update(() => _saving = true);
+                          final saved = await _saveRecord();
+                          if (!mounted) return;
+                          setState(() => _saving = false);
+                          if (!sheetContext.mounted) return;
+                          if (saved) {
+                            Navigator.pop(sheetContext);
+                          } else {
+                            updateSheet(() {});
+                          }
+                        },
+                  style: TextButton.styleFrom(
+                      fixedSize: const Size.fromHeight(48),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  child: Text(_saving ? '保存中…' : '保存记录'),
+                ),
                 IconButton(
                     tooltip: '关闭明细',
                     onPressed:
@@ -1279,46 +1294,61 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                       padding: const EdgeInsets.only(right: 6),
                       child: Center(
                         child: OutlinedButton(
-                          onPressed: _saving
+                          onPressed: _saving || _generating
                               ? null
                               : () async {
+                                  if (_generating) return;
                                   final kind = _kind;
-                                  final history = await _selectionHistory(kind);
-                                  if (!mounted ||
-                                      !sheetContext.mounted ||
-                                      kind != _kind) return;
-                                  final frontDanTuo = kind ==
-                                          SimulationLottery.doubleColorBall
-                                      ? _drafts[kind]!.danTuoMode !=
-                                          _DanTuoMode.none
-                                      : kind == SimulationLottery.superLotto &&
-                                          (_drafts[kind]!.danTuoMode ==
-                                                  _DanTuoMode.front ||
-                                              _drafts[kind]!.danTuoMode ==
-                                                  _DanTuoMode.both);
-                                  final backDanTuo =
-                                      kind == SimulationLottery.superLotto &&
-                                          (_drafts[kind]!.danTuoMode ==
-                                                  _DanTuoMode.back ||
-                                              _drafts[kind]!.danTuoMode ==
-                                                  _DanTuoMode.both);
-                                  final tickets =
-                                      List<SimulationTicket>.generate(
-                                    count,
-                                    (_) => _randomTicket(
+                                  update(() => _generating = true);
+                                  try {
+                                    final history =
+                                        await _selectionHistory(kind);
+                                    if (!mounted ||
+                                        !sheetContext.mounted ||
+                                        kind != _kind) return;
+                                    final frontDanTuo = kind ==
+                                            SimulationLottery.doubleColorBall
+                                        ? _drafts[kind]!.danTuoMode !=
+                                            _DanTuoMode.none
+                                        : kind ==
+                                                SimulationLottery.superLotto &&
+                                            (_drafts[kind]!.danTuoMode ==
+                                                    _DanTuoMode.front ||
+                                                _drafts[kind]!.danTuoMode ==
+                                                    _DanTuoMode.both);
+                                    final backDanTuo =
+                                        kind == SimulationLottery.superLotto &&
+                                            (_drafts[kind]!.danTuoMode ==
+                                                    _DanTuoMode.back ||
+                                                _drafts[kind]!.danTuoMode ==
+                                                    _DanTuoMode.both);
+                                    final tickets =
+                                        await _generateTicketsInBackground(
                                       kind,
                                       history,
+                                      count: count,
                                       happyEightCount:
                                           _drafts[kind]!.happyEightCount,
                                       primaryDanTuo: frontDanTuo,
                                       secondaryDanTuo: backDanTuo,
-                                    ),
-                                  );
-                                  update(() {
-                                    _changedDrafts.add(kind);
-                                    _drafts[kind]!.tickets.addAll(tickets);
-                                  });
-                                  await _persistDraftTickets(kind);
+                                    );
+                                    if (!mounted ||
+                                        !sheetContext.mounted ||
+                                        kind != _kind) return;
+                                    update(() {
+                                      _changedDrafts.add(kind);
+                                      _drafts[kind]!.tickets.addAll(tickets);
+                                    });
+                                    await _persistDraftTickets(kind);
+                                  } finally {
+                                    if (mounted && _generating) {
+                                      if (sheetContext.mounted) {
+                                        update(() => _generating = false);
+                                      } else {
+                                        setState(() => _generating = false);
+                                      }
+                                    }
+                                  }
                                 },
                           style: OutlinedButton.styleFrom(
                             fixedSize: const Size.fromHeight(32),
@@ -1327,7 +1357,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                             visualDensity: VisualDensity.compact,
                             textStyle: const TextStyle(fontSize: 14),
                           ),
-                          child: Text('+机选$count注'),
+                          child: Text(_generating ? '生成中…' : '+机选$count注'),
                         ),
                       ),
                     ),
@@ -1345,7 +1375,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
-                                          Navigator.of(dialogContext).pop(false),
+                                          Navigator.of(dialogContext)
+                                              .pop(false),
                                       child: const Text('取消'),
                                     ),
                                     TextButton(
@@ -1724,4 +1755,3 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 }
-

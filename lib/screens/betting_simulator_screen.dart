@@ -74,8 +74,8 @@ class BettingSimulatorScreen extends StatefulWidget {
 
 class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
   static const _blue = Color(0xFF1D67D4);
-  static const _analysisPeriods = LotteryNumberSelector.defaultAnalysisPeriods;
-  final _random = Random();
+  static const _recentDrawCount = LotteryNumberSelector.defaultRecentDrawCount;
+  final _random = Random.secure();
   final _repository = LotterySimulationRepository();
   final _historyService = LotteryNumberHistoryService();
   static const _numberSelector = LotteryNumberSelector();
@@ -576,7 +576,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
         try {
           return await _historyService.loadRecent(
             lottery: kind,
-            periods: _analysisPeriods,
+            periods: _recentDrawCount,
           );
         } catch (_) {
           return const <LotteryDrawSample>[];
@@ -1149,11 +1149,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
     final kind = _kind;
     setState(() => _generating = true);
     try {
-      final history = await _selectionHistory(kind);
-      if (!mounted || kind != _kind) return;
-      final tickets = await _generateTicketsInBackground(
+      final tickets = _generateTickets(
         kind,
-        history,
         count: 1,
         happyEightCount: _drafts[kind]!.happyEightCount,
         primaryDanTuo: kind == SimulationLottery.doubleColorBall
@@ -1172,21 +1169,18 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
     }
   }
 
-  Future<List<SimulationTicket>> _generateTicketsInBackground(
-    SimulationLottery kind,
-    List<LotteryDrawSample> history, {
+  List<SimulationTicket> _generateTickets(
+    SimulationLottery kind, {
     required int count,
     required int happyEightCount,
     required bool primaryDanTuo,
     required bool secondaryDanTuo,
   }) =>
-      _numberSelector.generateTicketsInBackground(
+      _numberSelector.generateTickets(
         lottery: kind,
-        history: history,
-        randomSeed: _random.nextInt(1 << 32),
+        random: _random,
         count: count,
         happyEightCount: happyEightCount,
-        analysisPeriods: _analysisPeriods,
         primaryDanTuo: primaryDanTuo,
         secondaryDanTuo: secondaryDanTuo,
       );
@@ -1256,8 +1250,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, fontSize: 18))),
                 TextButton(
-                  onPressed:
-                      _saving || _generating || _draft.tickets.isEmpty
+                  onPressed: _saving || _generating || _draft.tickets.isEmpty
                       ? null
                       : () async {
                           update(() => _saving = true);
@@ -1301,11 +1294,6 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                   final kind = _kind;
                                   update(() => _generating = true);
                                   try {
-                                    final history =
-                                        await _selectionHistory(kind);
-                                    if (!mounted ||
-                                        !sheetContext.mounted ||
-                                        kind != _kind) return;
                                     final frontDanTuo = kind ==
                                             SimulationLottery.doubleColorBall
                                         ? _drafts[kind]!.danTuoMode !=
@@ -1322,10 +1310,8 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                                     _DanTuoMode.back ||
                                                 _drafts[kind]!.danTuoMode ==
                                                     _DanTuoMode.both);
-                                    final tickets =
-                                        await _generateTicketsInBackground(
+                                    final tickets = _generateTickets(
                                       kind,
-                                      history,
                                       count: count,
                                       happyEightCount:
                                           _drafts[kind]!.happyEightCount,
@@ -1357,7 +1343,7 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                             visualDensity: VisualDensity.compact,
                             textStyle: const TextStyle(fontSize: 14),
                           ),
-                          child: Text(_generating ? '生成中…' : '+机选$count注'),
+                          child: Text('+机选$count注'),
                         ),
                       ),
                     ),

@@ -115,22 +115,16 @@ void main() {
         isTrue);
   });
 
-  test('heuristic random sampling produces balanced valid combinations', () {
+  test('random sampling produces valid combinations without shape filters', () {
     for (var seed = 0; seed < 100; seed++) {
       final ticket = SimulationTicket.random(
         SimulationLottery.superLotto,
         Random(seed),
       );
       expect(ticket.isValid, isTrue);
-      expect(ticket.primary.where((number) => number.isOdd).length,
-          inInclusiveRange(1, 4));
-      expect(ticket.primary.where((number) => number <= 18).length,
-          inInclusiveRange(1, 4));
-      expect(ticket.secondary.where((number) => number.isOdd).length,
-          inInclusiveRange(0, 2));
     }
 
-    final repeatedDigits = simulationHeuristicSample(
+    final repeatedDigits = simulationRandomSample(
       max: 10,
       count: 6,
       random: Random(7),
@@ -138,6 +132,15 @@ void main() {
     );
     expect(repeatedDigits, hasLength(6));
     expect(repeatedDigits.every((digit) => digit >= 1 && digit <= 10), isTrue);
+
+    final draw = simulationRandomSample(
+      max: 35,
+      count: 5,
+      random: Random(8),
+    );
+    expect(draw, hasLength(5));
+    expect(draw.toSet(), hasLength(5));
+    expect(draw.every((number) => number >= 1 && number <= 35), isTrue);
   });
 
   testWidgets(

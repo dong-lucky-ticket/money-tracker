@@ -45,11 +45,8 @@ int simulationCombinations(int n, int k) {
 String happyEightPlayLabel(int count) =>
     '选${const ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'][count - 1]}';
 
-/// Randomly samples number sets that tend to have a balanced shape.
-///
-/// This is a presentation/selection preference only; it does not predict
-/// draws or improve the probability of any individual valid combination.
-List<int> simulationHeuristicSample({
+/// Draws numbers one at a time without replacement.
+List<int> simulationRandomSample({
   required int max,
   required int count,
   required Random random,
@@ -60,46 +57,19 @@ List<int> simulationHeuristicSample({
     throw ArgumentError.value(count, 'count', 'must not exceed max');
   }
 
-  List<int> candidate() {
-    if (allowDuplicates) {
-      return List<int>.generate(count, (_) => random.nextInt(max) + 1);
-    }
-    return (List<int>.generate(max, (index) => index + 1)..shuffle(random))
-        .take(count)
-        .toList();
+  if (allowDuplicates) {
+    return List<int>.generate(count, (_) => random.nextInt(max) + 1);
   }
-
-  double score(List<int> numbers) {
-    final ordered = [...numbers]..sort();
-    final oddCount = numbers.where((number) => number.isOdd).length;
-    final lowBoundary = (max + 1) ~/ 2;
-    final lowCount = numbers.where((number) => number <= lowBoundary).length;
-    final targetHalf = count / 2;
-    final targetSum = count * (max + 1) / 2;
-    var consecutivePairs = 0;
-    var repeatedTails = 0;
-    for (var index = 1; index < ordered.length; index++) {
-      if (ordered[index] == ordered[index - 1] + 1) consecutivePairs++;
-    }
-    final tails = <int>{};
-    for (final number in numbers) {
-      if (!tails.add(number % 10)) repeatedTails++;
-    }
-    final sum = numbers.fold<int>(0, (total, number) => total + number);
-    final sumScale = max * count * .18;
-    return (oddCount - targetHalf).abs() * 1.5 +
-        (lowCount - targetHalf).abs() * 1.5 +
-        (sum - targetSum).abs() / (sumScale == 0 ? 1 : sumScale) +
-        consecutivePairs * .8 +
-        repeatedTails * .25;
+  final pool = List<int>.generate(max, (index) => index + 1);
+  final drawn = <int>[];
+  for (var index = 0; index < count; index++) {
+    final selectedIndex = index + random.nextInt(pool.length - index);
+    final selected = pool[selectedIndex];
+    pool[selectedIndex] = pool[index];
+    pool[index] = selected;
+    drawn.add(selected);
   }
-
-  const candidateCount = 64;
-  const shortlistSize = 8;
-  final candidates = List.generate(candidateCount, (_) => candidate())
-    ..sort((left, right) => score(left).compareTo(score(right)));
-  final shortlistLength = min(shortlistSize, candidates.length);
-  return List<int>.of(candidates[random.nextInt(shortlistLength)])..sort();
+  return drawn;
 }
 
 class SimulationTicket {
@@ -242,7 +212,7 @@ class SimulationTicket {
           ? List<int>.generate(6, (_) => random.nextInt(10))
           : lottery == SimulationLottery.sevenDigits
               ? List<int>.generate(7, (_) => random.nextInt(10))
-              : simulationHeuristicSample(
+              : simulationRandomSample(
                   max: lottery.primaryMax,
                   count: lottery == SimulationLottery.happyEight
                       ? happyEightCount
@@ -253,7 +223,7 @@ class SimulationTicket {
           ? [random.nextInt(15)]
           : lottery == SimulationLottery.sevenDigits
               ? const []
-              : simulationHeuristicSample(
+              : simulationRandomSample(
                   max: lottery.secondaryMax,
                   count: lottery.secondaryCount,
                   random: random,
@@ -272,16 +242,16 @@ class SimulationTicket {
     bool front = true,
     bool back = false,
   }) {
-    final primaryPool = simulationHeuristicSample(
+    final primaryPool = simulationRandomSample(
       max: lottery.primaryMax,
       count: front ? lottery.primaryCount + 1 : lottery.primaryCount,
       random: random,
-    )..shuffle(random);
-    final secondaryPool = simulationHeuristicSample(
+    );
+    final secondaryPool = simulationRandomSample(
       max: lottery.secondaryMax,
       count: back ? lottery.secondaryCount + 1 : lottery.secondaryCount,
       random: random,
-    )..shuffle(random);
+    );
 
     List<int> dan = const [];
     List<int> tuo = const [];

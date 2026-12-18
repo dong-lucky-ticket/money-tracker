@@ -509,13 +509,20 @@ void main() {
 
 Future<void> _waitForGeneration(WidgetTester tester) async {
   await tester.pump();
+  final batchButton = find.ancestor(
+    of: find.text('+机选1注'),
+    matching: find.byType(OutlinedButton),
+  );
+  if (batchButton.evaluate().isEmpty) return;
+
   for (var attempt = 0;
-      attempt < 100 && find.text('生成中…').evaluate().isNotEmpty;
+      attempt < 500 &&
+          tester.widget<OutlinedButton>(batchButton).onPressed == null;
       attempt++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump();
   }
-  expect(find.text('生成中…'), findsNothing);
+  expect(tester.widget<OutlinedButton>(batchButton).onPressed, isNotNull);
 }

@@ -7,11 +7,11 @@ import 'seven_digits_repository.dart';
 import 'seven_star_repository.dart';
 import 'super_lotto_repository.dart';
 
-/// Reads already-synced lottery history and normalizes it for the selector.
+/// Reads already-synced lottery history for the simulator's recent-draw display.
 class LotteryNumberHistoryService {
   Future<List<LotteryDrawSample>> loadRecent({
     required SimulationLottery lottery,
-    int periods = LotteryNumberSelector.defaultAnalysisPeriods,
+    int periods = LotteryNumberSelector.defaultRecentDrawCount,
   }) async {
     if (periods <= 0) return const [];
 

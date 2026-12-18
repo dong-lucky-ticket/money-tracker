@@ -1254,15 +1254,11 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                       ? null
                       : () async {
                           update(() => _saving = true);
-                          final saved = await _saveRecord();
+                          await _saveRecord();
                           if (!mounted) return;
                           setState(() => _saving = false);
                           if (!sheetContext.mounted) return;
-                          if (saved) {
-                            Navigator.pop(sheetContext);
-                          } else {
-                            updateSheet(() {});
-                          }
+                          updateSheet(() {});
                         },
                   style: TextButton.styleFrom(
                       fixedSize: const Size.fromHeight(48),
@@ -1381,13 +1377,10 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
                                   !sheetContext.mounted) {
                                 return;
                               }
-                              final kind = _kind;
-                              update(() {
-                                _changedDrafts.add(kind);
-                                _draft.tickets.clear();
-                                _draft.clearSelection();
-                              });
-                              await _persistDraftTickets(kind);
+                              await _clearAllTickets();
+                              if (sheetContext.mounted) {
+                                updateSheet(() {});
+                              }
                             },
                       style: TextButton.styleFrom(
                         fixedSize: const Size.fromHeight(32),
@@ -1714,18 +1707,31 @@ class _BettingSimulatorScreenState extends State<BettingSimulatorScreen> {
         ),
       );
 
+  Future<void> _clearAllTickets() async {
+    if (!mounted) return;
+    final kind = _kind;
+    setState(() {
+      _changedDrafts.add(kind);
+      _drafts[kind]!.tickets.clear();
+      _drafts[kind]!.clearSelection();
+    });
+    await _persistDraftTickets(kind);
+  }
+
   Future<bool> _saveRecord() async {
     final draft = _draft;
     final record = SimulationRecord(
       id: const Uuid().v4(),
       createdAt: DateTime.now(),
       lottery: _kind,
-      tickets: draft.tickets,
+      tickets: List<SimulationTicket>.of(draft.tickets),
       multiple: draft.multiple,
       additional: draft.additional,
     );
     try {
       await _repository.save(record);
+      if (!mounted) return true;
+      await _clearAllTickets();
       if (!mounted) return true;
       _message('模拟记录已保存，可从右上角查看');
       return true;

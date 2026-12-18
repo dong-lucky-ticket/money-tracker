@@ -200,17 +200,17 @@ class _HistoricalRecordMatchScreenState
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
           child: Row(children: [
-            PopupMenuButton<int?>(
+            PopupMenuButton<int>(
               tooltip: '选择历史期数',
               onSelected: (value) {
-                setState(() => _limit = value);
+                setState(() => _limit = value < 0 ? null : value);
                 _loadDraws();
               },
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 30, child: Text('最近30期')),
                 PopupMenuItem(value: 50, child: Text('最近50期')),
                 PopupMenuItem(value: 100, child: Text('最近100期')),
-                PopupMenuItem(value: null, child: Text('全部已缓存')),
+                PopupMenuItem(value: -1, child: Text('全部已缓存')),
               ],
               child: Row(children: [
                 Text(_limit == null ? '全部已缓存' : '最近$_limit期',

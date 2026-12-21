@@ -16,16 +16,31 @@ import '../widgets/record/record_list_item.dart';
 // Note: floatingActionButton replacement skipped as it is likely located in the parent Scaffold/MainScreen.
 class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenDrawer;
+  final ValueChanged<bool> onScrollToTopVisibilityChanged;
 
-  const HomeScreen({super.key, required this.onOpenDrawer});
+  const HomeScreen({
+    super.key,
+    required this.onOpenDrawer,
+    required this.onScrollToTopVisibilityChanged,
+  });
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  HomeScreenState createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
   DataProvider? _provider;
+  final ScrollController _scrollController = ScrollController();
   DateTime _selectedMonth = _monthOnly(DateTime.now());
+  final List<DateTime> _loadedMonths = [];
+  final Map<DateTime, GlobalKey> _monthAnchorKeys = {};
+  final Map<String, GlobalKey> _recordAnchorKeys = {};
+  final GlobalKey _listViewportKey = GlobalKey();
+  bool _anchorUpdateScheduled = false;
+  bool _positioningSelectedMonth = false;
+  bool _userScrollActive = false;
+  bool _scrollingTowardOlder = false;
+  bool _scrollingTowardNewer = false;
 
   static DateTime _monthOnly(DateTime date) {
     return DateTime(date.year, date.month);
@@ -46,12 +61,261 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!identical(_provider, provider)) {
       _provider = provider;
       _selectedMonth = _resolveDisplayMonth(provider);
+      _loadedMonths
+        ..clear()
+        ..add(_selectedMonth);
     }
   }
 
   @override
   void dispose() {
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _selectMonth(DateTime month) {
+    final normalizedMonth = _monthOnly(month);
+    final provider = context.read<DataProvider>();
+    DateTime? nextMonth;
+    for (final record in provider.records) {
+      final recordMonth = _monthOnly(record.date);
+      if (!recordMonth.isAfter(normalizedMonth)) continue;
+      if (nextMonth == null || recordMonth.isBefore(nextMonth)) {
+        nextMonth = recordMonth;
+      }
+    }
+
+    setState(() {
+      _selectedMonth = normalizedMonth;
+      _loadedMonths
+        ..clear()
+        ..addAll([
+          if (nextMonth != null) nextMonth,
+          normalizedMonth,
+        ]);
+      _monthAnchorKeys.clear();
+      _scrollingTowardOlder = false;
+      _scrollingTowardNewer = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      var targetOffset = 0.0;
+      if (nextMonth != null) {
+        final newerMonthObject =
+            _monthAnchorKeys[nextMonth]?.currentContext?.findRenderObject();
+        if (newerMonthObject is RenderBox && newerMonthObject.hasSize) {
+          targetOffset = newerMonthObject.size.height;
+        }
+      }
+      final position = _scrollController.position;
+      _positioningSelectedMonth = true;
+      _scrollController.jumpTo(
+        targetOffset.clamp(position.minScrollExtent, position.maxScrollExtent),
+      );
+      _positioningSelectedMonth = false;
+      _updateScrollToTopVisibility();
+    });
+  }
+
+  DateTime? _previousMonthWithRecords(DataProvider provider) {
+    final oldestLoadedMonth = _loadedMonths.last;
+    DateTime? previousMonth;
+    for (final record in provider.records) {
+      final month = _monthOnly(record.date);
+      if (!month.isBefore(oldestLoadedMonth)) continue;
+      if (previousMonth == null || month.isAfter(previousMonth)) {
+        previousMonth = month;
+      }
+    }
+    return previousMonth;
+  }
+
+  DateTime? _nextMonthWithRecords(DataProvider provider) {
+    final newestLoadedMonth = _loadedMonths.first;
+    DateTime? nextMonth;
+    for (final record in provider.records) {
+      final month = _monthOnly(record.date);
+      if (!month.isAfter(newestLoadedMonth)) continue;
+      if (nextMonth == null || month.isBefore(nextMonth)) {
+        nextMonth = month;
+      }
+    }
+    return nextMonth;
+  }
+
+  bool _handleListScrollEnd(
+      ScrollEndNotification notification, DataProvider provider) {
+    if (notification.depth != 0) {
+      return false;
+    }
+
+    _appendPreviousMonthIfNearBottom(provider, notification.metrics);
+    _prependNextMonthIfNearTop(provider, notification.metrics);
+    _userScrollActive = false;
+    _scrollingTowardOlder = false;
+    _scrollingTowardNewer = false;
+    return false;
+  }
+
+  void _appendPreviousMonthIfNearBottom(
+    DataProvider provider,
+    ScrollMetrics metrics,
+  ) {
+    final prefetchDistance = metrics.viewportDimension * 1.5;
+    if (!_scrollingTowardOlder ||
+        metrics.extentAfter > prefetchDistance ||
+        metrics.pixels == 0) {
+      return;
+    }
+
+    _scrollingTowardOlder = false;
+    final previousMonth = _previousMonthWithRecords(provider);
+    if (previousMonth == null) return;
+
+    setState(() => _loadedMonths.add(previousMonth));
+    _scheduleMonthAnchorUpdate();
+  }
+
+  void _prependNextMonthIfNearTop(
+    DataProvider provider,
+    ScrollMetrics metrics,
+  ) {
+    final prefetchDistance = metrics.viewportDimension * 1.5;
+    if (!_scrollingTowardNewer || metrics.extentBefore > prefetchDistance) {
+      return;
+    }
+
+    _scrollingTowardNewer = false;
+    final nextMonth = _nextMonthWithRecords(provider);
+    if (nextMonth == null) return;
+
+    final currentFirstMonth = _loadedMonths.first;
+    final currentFirstMonthObject =
+        _monthAnchorKeys[currentFirstMonth]?.currentContext?.findRenderObject();
+    final currentFirstMonthTop =
+        currentFirstMonthObject is RenderBox && currentFirstMonthObject.hasSize
+            ? currentFirstMonthObject.localToGlobal(Offset.zero).dy
+            : null;
+
+    setState(() => _loadedMonths.insert(0, nextMonth));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (currentFirstMonthTop != null && _scrollController.hasClients) {
+        final updatedObject = _monthAnchorKeys[currentFirstMonth]
+            ?.currentContext
+            ?.findRenderObject();
+        if (updatedObject is RenderBox && updatedObject.hasSize) {
+          final updatedTop = updatedObject.localToGlobal(Offset.zero).dy;
+          final offset =
+              _scrollController.offset + updatedTop - currentFirstMonthTop;
+          final position = _scrollController.position;
+          _scrollController.jumpTo(
+            offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+          );
+        }
+      }
+      _scheduleMonthAnchorUpdate();
+    });
+  }
+
+  void _updateMonthAnchor() {
+    final viewportObject = _listViewportKey.currentContext?.findRenderObject();
+    if (viewportObject is! RenderBox || !viewportObject.hasSize) return;
+
+    final viewportTop = viewportObject.localToGlobal(Offset.zero).dy;
+    final anchorLine = viewportTop + 8;
+    var anchoredMonth = _loadedMonths.first;
+    var precedingMonth = _loadedMonths.first;
+    var foundMonthAtAnchor = false;
+    for (final month in _loadedMonths) {
+      final anchorObject =
+          _monthAnchorKeys[month]?.currentContext?.findRenderObject();
+      if (anchorObject is! RenderBox || !anchorObject.hasSize) continue;
+      final anchorTop = anchorObject.localToGlobal(Offset.zero).dy;
+      if (anchorTop <= anchorLine) {
+        precedingMonth = month;
+      }
+      if (anchorTop <= anchorLine &&
+          anchorObject
+                  .localToGlobal(
+                    Offset(0, anchorObject.size.height),
+                  )
+                  .dy >
+              anchorLine) {
+        anchoredMonth = month;
+        foundMonthAtAnchor = true;
+        break;
+      }
+    }
+    if (!foundMonthAtAnchor) anchoredMonth = precedingMonth;
+
+    if (anchoredMonth != _selectedMonth && mounted) {
+      setState(() => _selectedMonth = anchoredMonth);
+    }
+  }
+
+  void _scheduleMonthAnchorUpdate() {
+    if (_anchorUpdateScheduled) return;
+    _anchorUpdateScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _anchorUpdateScheduled = false;
+      if (!mounted) return;
+      _updateMonthAnchor();
+      _updateScrollToTopVisibility();
+    });
+  }
+
+  void _updateScrollToTopVisibility() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final shouldShow = position.pixels > position.viewportDimension * 1.25;
+    widget.onScrollToTopVisibilityChanged(shouldShow);
+  }
+
+  void scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void showRecord(String recordId) {
+    final provider = context.read<DataProvider>();
+    Record? targetRecord;
+    for (final record in provider.records) {
+      if (record.id == recordId) {
+        targetRecord = record;
+        break;
+      }
+    }
+    if (targetRecord == null) return;
+
+    final targetMonth = _monthOnly(targetRecord.date);
+    setState(() {
+      _selectedMonth = targetMonth;
+      _loadedMonths
+        ..clear()
+        ..add(targetMonth);
+      _monthAnchorKeys.clear();
+      _scrollingTowardOlder = false;
+      _scrollingTowardNewer = false;
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      _scrollController.jumpTo(0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final recordContext = _recordAnchorKeys[recordId]?.currentContext;
+        if (recordContext == null) return;
+        Scrollable.ensureVisible(
+          recordContext,
+          alignment: 0.12,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      });
+    });
   }
 
   void _pickMonth() {
@@ -94,9 +358,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               month == _selectedMonth.month;
                           return InkWell(
                             onTap: () {
-                              setState(() {
-                                _selectedMonth = DateTime(tempYear, month);
-                              });
+                              _selectMonth(DateTime(tempYear, month));
                               Navigator.pop(context);
                             },
                             child: Container(
@@ -209,27 +471,65 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Consumer<DataProvider>(
+              builder: (context, provider, child) {
+                final monthRecords =
+                    recordsForMonth(provider.records, _selectedMonth);
+                return _buildOverviewCard(summarizeRecords(monthRecords));
+              },
+            ),
+          ),
+
           // 主内容滚动区
           Expanded(
             child: Consumer<DataProvider>(builder: (context, provider, child) {
-              final records = recordsForMonth(provider.records, _selectedMonth);
-              final sections = buildRecordTimelineSections(records);
-              final monthlySummary = summarizeRecords(records);
-
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  // 总览卡片
-                  _buildOverviewCard(monthlySummary),
-                  // 流水列表
-                  if (records.isEmpty)
-                    _buildEmptyState()
-                  else
-                    ...sections.map(
-                      (section) => _buildDailyRecordList(section, provider),
-                    ),
-                ],
+              return NotificationListener<ScrollEndNotification>(
+                onNotification: (notification) =>
+                    _handleListScrollEnd(notification, provider),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification is ScrollStartNotification &&
+                        notification.dragDetails != null) {
+                      _userScrollActive = true;
+                    } else if (notification is ScrollUpdateNotification) {
+                      if (_positioningSelectedMonth) return false;
+                      final scrollDelta = notification.scrollDelta;
+                      if (!_userScrollActive) {
+                        _scheduleMonthAnchorUpdate();
+                        return false;
+                      }
+                      if (scrollDelta != null && scrollDelta > 0) {
+                        _scrollingTowardOlder = true;
+                        _scrollingTowardNewer = false;
+                        _appendPreviousMonthIfNearBottom(
+                          provider,
+                          notification.metrics,
+                        );
+                      } else if (scrollDelta != null && scrollDelta < 0) {
+                        _scrollingTowardNewer = true;
+                        _scrollingTowardOlder = false;
+                        _prependNextMonthIfNearTop(
+                          provider,
+                          notification.metrics,
+                        );
+                      }
+                      _scheduleMonthAnchorUpdate();
+                    }
+                    return false;
+                  },
+                  child: ListView(
+                    key: _listViewportKey,
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+                    physics: const BouncingScrollPhysics(),
+                    children: [
+                      for (final month in _loadedMonths)
+                        _buildMonthSection(month, provider),
+                    ],
+                  ),
+                ),
               );
             }),
           ),
@@ -238,91 +538,134 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildMonthSection(DateTime month, DataProvider provider) {
+    final records = recordsForMonth(provider.records, month);
+    final sections = buildRecordTimelineSections(records);
+    final monthAnchorKey = _monthAnchorKeys.putIfAbsent(month, GlobalKey.new);
+
+    return RepaintBoundary(
+      key: monthAnchorKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (records.isEmpty && month == _loadedMonths.first)
+            _buildEmptyState()
+          else if (records.isNotEmpty)
+            ...sections
+                .map((section) => _buildDailyRecordList(section, provider)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOverviewCard(RecordAmountSummary summary) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary,
+            AppColors.primary.withOpacity(0.88),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+            color: AppColors.primary.withOpacity(0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           )
         ],
       ),
-      padding: const EdgeInsets.all(24),
-      child: Stack(
-        clipBehavior: Clip.none,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Positioned(
-            right: -20,
-            top: -20,
-            child: Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
+          Expanded(
+            flex: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '本月支出',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.82),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '￥${summary.expense.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      height: 1.05,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '本月总支出 (元)',
-                style: TextStyle(
-                    color: Colors.white.withOpacity(0.8), fontSize: 14),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '￥${summary.expense.toStringAsFixed(2)}',
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('本月收入',
-                          style: TextStyle(
-                              color: Colors.white.withOpacity(0.8),
-                              fontSize: 12)),
-                      const SizedBox(height: 2),
-                      Text(summary.income.toStringAsFixed(2),
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                  const SizedBox(width: 32),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('本月结余',
-                          style: TextStyle(
-                              color: Colors.white.withOpacity(0.8),
-                              fontSize: 12)),
-                      const SizedBox(height: 2),
-                      Text(summary.balance.toStringAsFixed(2),
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+          const SizedBox(width: 14),
+          Container(
+            width: 1,
+            height: 52,
+            color: Colors.white.withOpacity(0.24),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            flex: 5,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildSummaryMetric('收入', summary.income),
+                const SizedBox(height: 9),
+                _buildSummaryMetric('结余', summary.balance),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSummaryMetric(String label, double amount) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withOpacity(0.72),
+            fontSize: 11,
+            height: 1.2,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              amount.toStringAsFixed(2),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -362,48 +705,53 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildRecordItem(Record record, DataProvider provider) {
-    return RecordListItem(
-      record: record,
-      margin: const EdgeInsets.only(top: 12),
-      onTap: () {
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => EditRecordSheet(record: record, provider: provider),
-        );
-      },
-      onConfirmDelete: () async {
-        return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) {
-            return AlertDialog(
-              title: const Text('移入回收站'),
-              content: const Text('这条账单将移入回收站，之后仍可恢复。确定继续吗？'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text(
-                    '取消',
-                    style: TextStyle(color: Colors.grey),
+    final recordAnchorKey =
+        _recordAnchorKeys.putIfAbsent(record.id, GlobalKey.new);
+    return KeyedSubtree(
+      key: recordAnchorKey,
+      child: RecordListItem(
+        record: record,
+        margin: const EdgeInsets.only(top: 12),
+        onTap: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => EditRecordSheet(record: record, provider: provider),
+          );
+        },
+        onConfirmDelete: () async {
+          return await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) {
+              return AlertDialog(
+                title: const Text('移入回收站'),
+                content: const Text('这条账单将移入回收站，之后仍可恢复。确定继续吗？'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: const Text(
+                      '取消',
+                      style: TextStyle(color: Colors.grey),
+                    ),
                   ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: const Text(
-                    '移入回收站',
-                    style: TextStyle(color: Colors.red),
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: const Text(
+                      '移入回收站',
+                      style: TextStyle(color: Colors.red),
+                    ),
                   ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-      onDelete: () => provider.deleteRecord(record.id),
-      onToggleVoided: () {
-        provider.toggleRecordVoided(record);
-      },
+                ],
+              );
+            },
+          );
+        },
+        onDelete: () => provider.deleteRecord(record.id),
+        onToggleVoided: () {
+          provider.toggleRecordVoided(record);
+        },
+      ),
     );
   }
 

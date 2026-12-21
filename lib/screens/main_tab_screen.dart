@@ -15,16 +15,28 @@ class MainTabScreen extends StatefulWidget {
 
 class _MainTabScreenState extends State<MainTabScreen> {
   int _currentIndex = 0;
+  bool _showScrollToTop = false;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<HomeScreenState> _homeScreenKey =
+      GlobalKey<HomeScreenState>();
 
   late final List<Widget> _pages = [
-    HomeScreen(onOpenDrawer: _openDrawer),
+    HomeScreen(
+      key: _homeScreenKey,
+      onOpenDrawer: _openDrawer,
+      onScrollToTopVisibilityChanged: _setScrollToTopVisibility,
+    ),
     const ReportScreen(),
     const SettingsPageScreen(),
   ];
 
   void _openDrawer() {
     _scaffoldKey.currentState?.openDrawer();
+  }
+
+  void _setScrollToTopVisibility(bool isVisible) {
+    if (_showScrollToTop == isVisible || !mounted) return;
+    setState(() => _showScrollToTop = isVisible);
   }
 
   Future<void> _openDrawerPage(Widget page) async {
@@ -53,17 +65,43 @@ class _MainTabScreenState extends State<MainTabScreen> {
         ),
         body: _pages[_currentIndex],
         floatingActionButton: _currentIndex == 0
-            ? FloatingActionButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AddRecordScreen()),
-                  );
-                },
-                backgroundColor: const Color(0xFF4A90E2),
-                elevation: 4,
-                shape: const CircleBorder(),
-                child: const Icon(Icons.add, color: Colors.white, size: 32),
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (_showScrollToTop)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: FloatingActionButton.small(
+                        heroTag: 'scroll-to-top',
+                        tooltip: '滚动到顶部',
+                        onPressed: _homeScreenKey.currentState?.scrollToTop,
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF4A90E2),
+                        elevation: 3,
+                        child: const Icon(Icons.vertical_align_top),
+                      ),
+                    ),
+                  FloatingActionButton(
+                    heroTag: 'add-record',
+                    onPressed: () {
+                      Navigator.push<String>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AddRecordScreen(),
+                        ),
+                      ).then((recordId) {
+                        if (recordId != null) {
+                          _homeScreenKey.currentState?.showRecord(recordId);
+                        }
+                      });
+                    },
+                    backgroundColor: const Color(0xFF4A90E2),
+                    elevation: 4,
+                    shape: const CircleBorder(),
+                    child: const Icon(Icons.add, color: Colors.white, size: 32),
+                  ),
+                ],
               )
             : null,
         floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,

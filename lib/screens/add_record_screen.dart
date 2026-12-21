@@ -143,7 +143,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     );
   }
 
-  void _saveRecord() {
+  Future<void> _saveRecord() async {
     if (_selectedCategory == null) {
       _showValidationDialog('请选择一个记账分类');
       return;
@@ -168,8 +168,10 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
       updatedAt: now,
     );
 
-    context.read<DataProvider>().addRecord(record);
-    Navigator.pop(context);
+    await context.read<DataProvider>().addRecord(record);
+    if (mounted) {
+      Navigator.pop(context, record.id);
+    }
   }
 
   void _resetSelection() {

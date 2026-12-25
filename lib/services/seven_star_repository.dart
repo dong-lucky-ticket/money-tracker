@@ -68,7 +68,10 @@ class SevenStarSyncService {
     if (existing == null) {
       throw const SevenStarCrawlException('本地没有找到该期记录，请先同步开奖数据。');
     }
-    final latestDraws = await _crawler.fetchDraws(limit: 100);
+    final latestDraws = await _crawler.fetchDraws(
+      limit: 100,
+      announcementDetailIssues: {issue},
+    );
     final refreshed = latestDraws.where((draw) => draw.issue == issue);
     if (refreshed.isEmpty) {
       throw SevenStarCrawlException('官方接口暂未返回第$issue期数据，请稍后重试。');
@@ -90,27 +93,38 @@ class SevenStarSyncService {
         : await _crawler.fetchDraws(
             limit: cached.length,
             requestInterval: const Duration(seconds: 1),
+            announcementDetailIssues: issueNumbers,
           );
     final sourceByIssue = {for (final draw in listing) draw.issue: draw};
     final failed = <String>[];
+    final failureDetails = <String, String>{};
     var updated = 0;
     var skipped = 0;
     var completed = 0;
     onProgress?.call(0, candidates.length);
     for (final draw in candidates) {
       final source = sourceByIssue[draw.issue];
-      if (source == null ||
-          !isValidLotteryAmount(source.salesAmount) ||
+      if (source == null) {
+        failed.add(draw.issue);
+        failureDetails[draw.issue] = '官方历史接口未返回该期';
+      } else if (!isValidLotteryAmount(source.salesAmount) ||
           !isValidLotteryAmount(source.poolAmount)) {
         failed.add(draw.issue);
+        failureDetails[draw.issue] =
+            '金额数据异常（销售额=${source.salesAmount}, 奖池=${source.poolAmount}）';
+      } else if (source.winnerSummary == null) {
+        failed.add(draw.issue);
+        failureDetails[draw.issue] = '官方公告 PDF 未能读取';
       } else if (draw.salesAmount == source.salesAmount &&
-          draw.poolAmount == source.poolAmount) {
+          draw.poolAmount == source.poolAmount &&
+          draw.winnerSummary == source.winnerSummary) {
         skipped++;
       } else {
         await _repository.saveAll([
-          draw.withSalesAndPool(
+          draw.withAnnouncementData(
             salesAmount: source.salesAmount,
             poolAmount: source.poolAmount,
+            winnerSummary: source.winnerSummary ?? draw.winnerSummary,
           ),
         ]);
         updated++;
@@ -123,6 +137,7 @@ class SevenStarSyncService {
       updatedCount: updated,
       skippedCount: skipped,
       failedIssues: failed,
+      failureDetails: failureDetails,
     );
   }
 

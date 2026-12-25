@@ -22,13 +22,14 @@ class SevenStarDrawAdapter extends TypeAdapter<SevenStarDraw> {
       salesAmount: fields[5] as String?,
       poolAmount: fields[6] as String?,
       syncedAt: fields[7] as DateTime?,
+      winnerSummary: fields[8] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, SevenStarDraw obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.issue)
       ..writeByte(1)
@@ -44,7 +45,9 @@ class SevenStarDrawAdapter extends TypeAdapter<SevenStarDraw> {
       ..writeByte(6)
       ..write(obj.poolAmount)
       ..writeByte(7)
-      ..write(obj.syncedAt);
+      ..write(obj.syncedAt)
+      ..writeByte(8)
+      ..write(obj.winnerSummary);
   }
 }
 

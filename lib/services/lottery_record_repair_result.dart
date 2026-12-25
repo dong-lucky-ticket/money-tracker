@@ -4,6 +4,7 @@ class LotteryRecordRepairResult {
   final int updatedCount;
   final int skippedCount;
   final List<String> failedIssues;
+  final Map<String, String> failureDetails;
 
   const LotteryRecordRepairResult({
     required this.category,
@@ -11,6 +12,7 @@ class LotteryRecordRepairResult {
     required this.updatedCount,
     required this.skippedCount,
     required this.failedIssues,
+    this.failureDetails = const {},
   });
 }
 

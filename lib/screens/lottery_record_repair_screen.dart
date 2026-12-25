@@ -66,6 +66,7 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
                   issue: draw.issue,
                   salesAmount: draw.salesAmount,
                   poolAmount: draw.poolAmount,
+                  needsWinnerSummary: draw.winnerSummary == null,
                 ))
             .toList();
       case '福彩双色球':
@@ -109,10 +110,12 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
       final pending = <String, Set<String>>{
         for (final category in _categoryNames)
           category: (loaded[category] ?? const <_LocalFinancialRecord>[])
-              .where((record) => needsLotteryAmountRepair(
+              .where((record) =>
+                  needsLotteryAmountRepair(
                     record.salesAmount,
                     record.poolAmount,
-                  ))
+                  ) ||
+                  record.needsWinnerSummary)
               .map((record) => record.issue)
               .toSet(),
       };
@@ -190,16 +193,22 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
           ),
         _ => throw StateError('Unsupported lottery category: $category'),
       };
-    } catch (_) {
+    } catch (error) {
       result = LotteryRecordRepairResult(
         category: category,
         checkedCount: issues.length,
         updatedCount: 0,
         skippedCount: 0,
         failedIssues: issues.toList()..sort(),
+        failureDetails: {
+          for (final issue in issues) issue: error.toString(),
+        },
       );
       if (mounted) {
-        setState(() => _taskLogs[category] = ['修复失败：官方数据暂时不可用']);
+        setState(() => _taskLogs[category] = [
+              '修复失败：官方数据暂时不可用',
+              error.toString(),
+            ]);
       }
     }
 
@@ -214,6 +223,9 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
             '修复完成：更新 ${result.updatedCount} 期，${result.failedIssues.length} 期失败',
           if (result.failedIssues.isNotEmpty)
             '修复失败：${result.failedIssues.join('、')}',
+          ...result.failureDetails.entries.map(
+            (entry) => '${entry.key}期：${entry.value}',
+          ),
         ];
         _activeCategory = null;
       });
@@ -253,6 +265,7 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
             'skipped': result.skippedCount,
             'failed': result.failedIssues.length,
             'failedIssues': result.failedIssues,
+            'failureDetails': result.failureDetails,
           }
         ],
       });
@@ -505,6 +518,18 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
                               color: AppColors.danger, fontSize: 11),
                         ),
                       ),
+                    if ((result['failureDetails'] as Map?)?.isNotEmpty ?? false)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          (result['failureDetails'] as Map)
+                              .entries
+                              .map((entry) => '${entry.key}期：${entry.value}')
+                              .join('\n'),
+                          style: const TextStyle(
+                              color: AppColors.textSecondary, fontSize: 11),
+                        ),
+                      ),
                   ],
                 ),
               )),
@@ -518,11 +543,13 @@ class _LocalFinancialRecord {
   final String issue;
   final String? salesAmount;
   final String? poolAmount;
+  final bool needsWinnerSummary;
 
   const _LocalFinancialRecord({
     required this.issue,
     required this.salesAmount,
     required this.poolAmount,
+    this.needsWinnerSummary = false,
   });
 }
 

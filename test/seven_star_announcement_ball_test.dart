@@ -30,6 +30,7 @@ void main() {
       publishDate: DateTime(2026, 10, 11),
       numbers: const ['0', '1', '2', '3', '4', '5', '6'],
       announcementUrl: announcementUrl,
+      winnerSummary: '湖北(1注)',
       prizeTiers: const [
         SevenStarPrizeTier(
           level: '一等奖',
@@ -53,6 +54,8 @@ void main() {
         const BoxDecoration(color: AppColors.surfaceMuted));
     expect(find.text('中奖注数'), findsOneWidget);
     expect(find.text('应派奖金合计'), findsOneWidget);
+    expect(find.text('一等奖出自'), findsOneWidget);
+    expect(find.text('湖北(1注)'), findsOneWidget);
     expect(find.text('12345元'), findsOneWidget);
     expect(prizeTable.children.last.children.length, 4);
     expect(find.text('合计'), findsOneWidget);
@@ -78,10 +81,29 @@ void main() {
       expect(tester.widget<Container>(ball).constraints!.maxHeight, 34);
     }
 
+    await tester.ensureVisible(find.text(announcementUrl));
+    await tester.pumpAndSettle();
     await tester.longPress(find.text(announcementUrl));
     await tester.pump();
     expect(copiedUrl, announcementUrl);
     AppToast.dismiss();
     await tester.pump();
+  });
+
+  testWidgets('seven star announcement keeps the winner section when empty',
+      (tester) async {
+    final draw = SevenStarDraw(
+      issue: '26117',
+      publishDate: DateTime(2026, 10, 13),
+      numbers: const ['0', '1', '2', '3', '4', '5', '6'],
+      announcementUrl: 'https://example.com/26117.pdf',
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: SevenStarAnnouncementScreen(draw: draw),
+    ));
+
+    expect(find.text('一等奖出自'), findsOneWidget);
+    expect(find.text('暂无中奖记录'), findsOneWidget);
   });
 }

@@ -28,6 +28,9 @@ class SevenStarDraw extends HiveObject {
   @HiveField(7)
   final DateTime syncedAt;
 
+  @HiveField(8)
+  final String? winnerSummary;
+
   SevenStarDraw({
     required this.issue,
     required this.publishDate,
@@ -36,6 +39,7 @@ class SevenStarDraw extends HiveObject {
     List<SevenStarPrizeTier>? prizeTiers,
     this.salesAmount,
     this.poolAmount,
+    this.winnerSummary,
     DateTime? syncedAt,
   })  : prizeTiers = prizeTiers ?? const [],
         syncedAt = syncedAt ?? DateTime.now();
@@ -52,6 +56,24 @@ class SevenStarDraw extends HiveObject {
         prizeTiers: prizeTiers,
         salesAmount: salesAmount,
         poolAmount: poolAmount,
+        winnerSummary: winnerSummary,
+        syncedAt: syncedAt,
+      );
+
+  SevenStarDraw withAnnouncementData({
+    required String? salesAmount,
+    required String? poolAmount,
+    required String? winnerSummary,
+  }) =>
+      SevenStarDraw(
+        issue: issue,
+        publishDate: publishDate,
+        numbers: numbers,
+        announcementUrl: announcementUrl,
+        prizeTiers: prizeTiers,
+        salesAmount: salesAmount,
+        poolAmount: poolAmount,
+        winnerSummary: winnerSummary,
         syncedAt: syncedAt,
       );
 }

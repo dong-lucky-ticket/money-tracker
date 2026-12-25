@@ -28,6 +28,7 @@ dependencies:
   html: ^0.15.0     # 解析静态 HTML 公告页
   webview_flutter: ^4.8.0
   pdfx: 2.6.0
+  syncfusion_flutter_pdf: ^25.2.7
 
 dev_dependencies:
   flutter_test:

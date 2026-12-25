@@ -631,6 +631,19 @@ class _SevenStarAnnouncementBody extends StatelessWidget {
                   )
                 : _PrizeTierTable(tiers: draw.prizeTiers),
           ),
+          const SizedBox(height: 16),
+          _DetailSection(
+            title: '一等奖出自',
+            child: Text(
+              draw.winnerSummary ?? '暂无中奖记录',
+              style: TextStyle(
+                color: draw.winnerSummary == null
+                    ? AppColors.textTertiary
+                    : AppColors.textPrimary,
+                height: 1.5,
+              ),
+            ),
+          ),
           if (draw.salesAmount != null || draw.poolAmount != null) ...[
             const SizedBox(height: 16),
             SalesAndPoolSection(

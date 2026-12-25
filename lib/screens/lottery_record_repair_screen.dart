@@ -143,7 +143,7 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
     if (_activeCategory != null || _records[category] == null) return;
     final records = _records[category] ?? const <_LocalFinancialRecord>[];
     final issues = _pendingIssues[category] ?? const <String>{};
-    if (issues.isEmpty) {
+    if (issues.isEmpty && category != '体彩大乐透') {
       setState(() => _taskLogs[category] = ['暂无数据需修复']);
       await _saveHistory(LotteryRecordRepairResult(
         category: category,
@@ -157,7 +157,11 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
 
     setState(() {
       _activeCategory = category;
-      _taskLogs[category] = ['修复中··· ···  0/${issues.length}'];
+      _taskLogs[category] = [
+        category == '体彩大乐透'
+            ? '整理大乐透记录并检查待修复数据…'
+            : '修复中··· ···  0/${issues.length}',
+      ];
       _error = null;
     });
 
@@ -213,14 +217,19 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
     }
 
     final remaining = result.failedIssues.toSet();
+    final refreshedRecords =
+        category == '体彩大乐透' ? await _recordsFor(category) : null;
     if (mounted) {
       setState(() {
+        if (refreshedRecords != null) {
+          _records[category] = refreshedRecords;
+        }
         _pendingIssues[category] = remaining;
         _taskLogs[category] = [
           if (result.failedIssues.isEmpty)
-            '修复完成：更新 ${result.updatedCount} 期，跳过 ${result.skippedCount} 期'
+            '修复完成：更新 ${result.updatedCount} 期，跳过 ${result.skippedCount} 期${result.deletedCount > 0 ? '，删除过期 ${result.deletedCount} 期' : ''}'
           else
-            '修复完成：更新 ${result.updatedCount} 期，${result.failedIssues.length} 期失败',
+            '修复完成：更新 ${result.updatedCount} 期，${result.failedIssues.length} 期失败${result.deletedCount > 0 ? '，删除过期 ${result.deletedCount} 期' : ''}',
           if (result.failedIssues.isNotEmpty)
             '修复失败：${result.failedIssues.join('、')}',
           ...result.failureDetails.entries.map(
@@ -266,6 +275,7 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
             'failed': result.failedIssues.length,
             'failedIssues': result.failedIssues,
             'failureDetails': result.failureDetails,
+            'deleted': result.deletedCount,
           }
         ],
       });
@@ -505,7 +515,7 @@ class _LotteryRecordRepairScreenState extends State<LotteryRecordRepairScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${result['category']}: 检查 ${result['checked']}，更新 ${result['updated']}，跳过 ${result['skipped']}，失败 ${result['failed']}',
+                      '${result['category']}: 检查 ${result['checked']}，更新 ${result['updated']}，跳过 ${result['skipped']}，失败 ${result['failed']}${(result['deleted'] as int? ?? 0) > 0 ? '，删除过期 ${result['deleted']} 期' : ''}',
                       style: const TextStyle(
                           color: AppColors.textSecondary, fontSize: 12),
                     ),

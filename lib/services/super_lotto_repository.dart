@@ -45,6 +45,16 @@ class SuperLottoRepository {
     await box.delete(issue);
   }
 
+  Future<int> deleteDrawsBefore(DateTime cutoff) async {
+    final box = await _getBox();
+    final oldIssues = box.values
+        .where((draw) => draw.publishDate.isBefore(cutoff))
+        .map((draw) => draw.issue)
+        .toList();
+    if (oldIssues.isNotEmpty) await box.deleteAll(oldIssues);
+    return oldIssues.length;
+  }
+
   Future<Map<String, SuperLottoDraw>> loadByIssues(
     Iterable<String> issues,
   ) async {
@@ -90,6 +100,7 @@ class SuperLottoSyncService {
     Duration requestInterval = const Duration(seconds: 1),
     void Function(int completed, int total)? onProgress,
   }) async {
+    final deletedCount = await _repository.deleteDrawsBefore(DateTime(2025));
     final draws = await _repository.loadRecent(limit: null);
     final selected =
         draws.where((draw) => issueNumbers.contains(draw.issue)).toList();
@@ -136,6 +147,7 @@ class SuperLottoSyncService {
       updatedCount: updatedCount,
       skippedCount: skippedCount,
       failedIssues: failedIssues,
+      deletedCount: deletedCount,
     );
   }
 

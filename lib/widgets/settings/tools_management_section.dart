@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../screens/betting_simulator_screen.dart';
+import '../../screens/draw_calendar_screen.dart';
 import '../../screens/gambling_stats_screen.dart';
 import '../../screens/lottery_record_repair_screen.dart';
 import '../../screens/unit_converter_screen.dart';
@@ -19,6 +20,23 @@ class ToolsManagementSection extends StatelessWidget {
         const SettingsSectionTitle(title: '实用工具'),
         SettingsSectionCard(
           children: [
+            SettingsItem(
+              icon: Icons.calendar_month_outlined,
+              iconColor: AppColors.primary,
+              title: '开奖日历',
+              trailingText: '查看每周开奖安排',
+              showArrow: true,
+              onTap: () async {
+                const page = DrawCalendarScreen();
+                if (onOpenPage != null) {
+                  await onOpenPage!(page);
+                  return;
+                }
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => page),
+                );
+              },
+            ),
             SettingsItem(
               icon: Icons.casino_outlined,
               iconColor: AppColors.warning,

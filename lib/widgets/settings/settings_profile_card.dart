@@ -10,7 +10,7 @@ class SettingsProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      padding: const EdgeInsets.fromLTRB(20, 32, 20, 12),
       child: Row(
         children: [
           Material(

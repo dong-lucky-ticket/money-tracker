@@ -21,7 +21,11 @@ class DrawCalendarScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final availableWidth = MediaQuery.sizeOf(context).width - 32;
-    final columnWidth = (availableWidth / 7).clamp(56.0, double.infinity);
+    const minimumColumnWidth = 60.0;
+    final tableWidth = availableWidth < minimumColumnWidth * 7
+        ? minimumColumnWidth * 7
+        : availableWidth;
+    final columnWidth = tableWidth / 7;
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -54,7 +58,7 @@ class DrawCalendarScreen extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minWidth: MediaQuery.sizeOf(context).width - 32,
+                  minWidth: tableWidth,
                 ),
                 child: Table(
                   defaultColumnWidth: FixedColumnWidth(columnWidth),
@@ -106,11 +110,10 @@ class _CalendarCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       alignment: Alignment.center,
       child: Container(
-        height: 24,
-        padding: const EdgeInsets.symmetric(horizontal: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
         alignment: Alignment.center,
         decoration: isHighlighted
             ? BoxDecoration(
@@ -126,7 +129,7 @@ class _CalendarCell extends StatelessWidget {
           maxLines: 1,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: isHeader ? 12 : 10,
+            fontSize: isHeader ? 14 : 12,
             height: 1,
             fontWeight:
                 isHeader || isHighlighted ? FontWeight.w700 : FontWeight.normal,
